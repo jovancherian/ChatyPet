@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self';"
+  />
+  <title>Codex Pet Chat</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="overlay-root">
+    <!-- Floating message / status card above the mascot -->
+    <div id="card-slot" class="card-slot">
+      <div id="status-card" class="glass-card hidden" role="status" aria-live="polite">
+        <div class="card-header">
+          <span id="card-badge" class="status-icon"></span>
+          <span id="card-title" class="card-title"></span>
+          <div class="card-actions">
+            <button id="card-collapse-btn" class="icon-mini-btn" title="Collapse card" aria-label="Collapse card">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                <path d="M2.5 4.5L6 8L9.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <button id="card-close-btn" class="icon-mini-btn" title="Dismiss card" aria-label="Dismiss card">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                <path d="M3 3L9 9M9 3L3 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div id="card-body" class="card-body"></div>
+        <div id="card-footer" class="card-footer hidden">
+          <span id="card-time" class="card-time"></span>
+          <button id="card-reply-btn" class="reply-pill-btn">Reply</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pixel-art mascot stage -->
+    <div id="pet-stage" class="pet-stage">
+      <canvas id="pet-canvas"></canvas>
+    </div>
+
+    <!-- Bottom dock / compose pill / quick reaction strip -->
+    <div id="bottom-slot" class="bottom-slot">
+      <div id="dock" class="dock hidden-idle">
+        <button id="compose-open-btn" class="dock-btn" title="New message" aria-label="New message">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M9.5 2.5H4.5C3.39543 2.5 2.5 3.39543 2.5 4.5V11.5C2.5 12.6046 3.39543 13.5 4.5 13.5H11.5C12.6046 13.5 13.5 12.6046 13.5 11.5V6.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            <path d="M12.8 2.2C13.2418 2.64183 13.2418 3.35817 12.8 3.8L7.6 9L5.5 9.5L6 7.4L11.2 2.2C11.6418 1.75817 12.3582 1.75817 12.8 2.2Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <span class="dock-divider"></span>
+        <button id="voice-btn" class="dock-btn" title="Voice preview" aria-label="Voice preview">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M3 6.5V9.5M5.5 4.5V11.5M8 2.8V13.2M10.5 4.8V11.2M13 6.5V9.5" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <span id="thread-divider" class="dock-divider hidden"></span>
+        <button id="thread-toggle-btn" class="dock-btn dock-thread-btn hidden" title="Toggle message card" aria-label="Toggle message card">
+          <svg id="thread-chevron" width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <path d="M3.5 8.5L7 5L10.5 8.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span id="unread-badge" class="unread-badge hidden">1</span>
+        </button>
+      </div>
+
+      <div id="compose-bar" class="compose-bar hidden">
+        <button id="plus-btn" class="plus-btn" title="Quick reactions" aria-label="Quick reactions">
+          <svg width="15" height="15" viewBox="0 0 15 15" fill="none">
+            <path d="M7.5 3V12M3 7.5H12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <input
+          id="compose-input"
+          type="text"
+          maxlength="2000"
+          placeholder="Message friend..."
+          autocomplete="off"
+          spellcheck="true"
+        />
+        <button id="send-btn" class="send-btn" title="Send message" aria-label="Send message" disabled>
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <path d="M7 11.2V2.8M7 2.8L3.4 6.4M7 2.8L10.6 6.4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div id="quick-strip" class="quick-strip hidden">
+        <button class="chip-btn" data-insert="👋 ">👋</button>
+        <button class="chip-btn" data-insert="🔥 ">🔥</button>
+        <button class="chip-btn" data-insert="😂 ">😂</button>
+        <button class="chip-btn" data-insert="👍 ">👍</button>
+        <button class="chip-btn" data-insert="💻 ">💻</button>
+        <button class="chip-btn" data-insert="☕ ">☕</button>
+      </div>
+
+      <div id="voice-pill" class="voice-pill hidden">
+        <span class="voice-bars">
+          <i></i><i></i><i></i><i></i><i></i>
+        </span>
+        <span class="voice-label">Voice notes coming in Task 3</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="./pet/palette.js"></script>
+  <script src="./pet/sprites.js"></script>
+  <script src="./pet/stateMachine.js"></script>
+  <script src="./pet/renderer.js"></script>
+  <script src="./ui/chatOverlay.js"></script>
+</body>
+</html>

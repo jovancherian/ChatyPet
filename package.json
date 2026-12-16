@@ -1,0 +1,53 @@
+{
+  "name": "codex-chat-stream",
+  "version": "0.1.0",
+  "description": "Codex-style animated desktop mascot communicator",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/*.test.js",
+    "build:exe": "electron-builder --win portable && node scripts/copy-exe.js"
+  },
+  "build": {
+    "appId": "com.codexchatstream.pet",
+    "productName": "chat",
+    "compression": "store",
+    "electronLanguages": [
+      "en-US"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "portable": {
+      "artifactName": "chat.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "^26.18.1"
+  },
+  "overrides": {
+    "@electron/asar": "4.3.4",
+    "@electron/universal": "3.0.6",
+    "glob": "14.0.6",
+    "minimatch": "11.0.13",
+    "semver": "7.8.6",
+    "tar": "8.0.2"
+  }
+}

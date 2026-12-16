@@ -1,0 +1,448 @@
+(function () {
+  const { PetStateMachine } = globalThis.PetStateMachine;
+  const { PetCanvasRenderer } = globalThis.PetRenderer;
+
+  const petApi = globalThis.petApi;
+  const petStage = document.getElementById('pet-stage');
+  const petCanvas = document.getElementById('pet-canvas');
+  const dock = document.getElementById('dock');
+  const composeOpenBtn = document.getElementById('compose-open-btn');
+  const voiceBtn = document.getElementById('voice-btn');
+  const threadDivider = document.getElementById('thread-divider');
+  const threadToggleBtn = document.getElementById('thread-toggle-btn');
+  const threadChevron = document.getElementById('thread-chevron');
+  const unreadBadge = document.getElementById('unread-badge');
+
+  const composeBar = document.getElementById('compose-bar');
+  const plusBtn = document.getElementById('plus-btn');
+  const composeInput = document.getElementById('compose-input');
+  const sendBtn = document.getElementById('send-btn');
+  const quickStrip = document.getElementById('quick-strip');
+  const voicePill = document.getElementById('voice-pill');
+
+  const statusCard = document.getElementById('status-card');
+  const cardBadge = document.getElementById('card-badge');
+  const cardTitle = document.getElementById('card-title');
+  const cardBody = document.getElementById('card-body');
+  const cardFooter = document.getElementById('card-footer');
+  const cardTime = document.getElementById('card-time');
+  const cardReplyBtn = document.getElementById('card-reply-btn');
+  const cardCollapseBtn = document.getElementById('card-collapse-btn');
+  const cardCloseBtn = document.getElementById('card-close-btn');
+
+  const stateMachine = new PetStateMachine();
+  const renderer = new PetCanvasRenderer(petCanvas, stateMachine, { pixelScale: 3 });
+  renderer.start();
+
+  // UI state
+  let isPointerOverPet = false;
+  let isPointerOverChrome = false;
+  let isDragging = false;
+  let dragStartPos = { x: 0, y: 0 };
+  let dragMovedDist = 0;
+  let hideDockTimer = null;
+  let sentSettleTimer = null;
+  let lastIgnoreMouse = true;
+  let isComposing = false;
+  let isVoiceActive = false;
+  let isQuickOpen = false;
+  let activeCard = null; // { kind: 'working'|'sent'|'incoming'|'typing', title, text, time, unread, collapsed }
+  let localTypingTimer = null;
+
+  function formatTime(ts) {
+    const d = new Date(ts);
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function updateMouseIgnore(clientX, clientY) {
+    if (isDragging || isComposing || isQuickOpen) {
+      setIgnoreMouse(false);
+      return;
+    }
+
+    const targets = [petCanvas, dock, statusCard, composeBar, quickStrip, voicePill];
+    let hit = false;
+    for (const el of targets) {
+      if (!el || el.classList.contains('hidden') || el.classList.contains('hidden-idle')) {
+        continue;
+      }
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      // Tight hitbox around mascot sprite + UI chrome
+      const pad = el === petCanvas ? 4 : 2;
+      if (
+        clientX >= r.left - pad &&
+        clientX <= r.right + pad &&
+        clientY >= r.top - pad &&
+        clientY <= r.bottom + pad
+      ) {
+        hit = true;
+        break;
+      }
+    }
+    setIgnoreMouse(!hit);
+  }
+
+  function setIgnoreMouse(ignore) {
+    if (lastIgnoreMouse === ignore) return;
+    lastIgnoreMouse = ignore;
+    petApi.setIgnoreMouse(ignore);
+  }
+
+  function syncDockVisibility() {
+    if (isComposing) {
+      dock.classList.add('hidden');
+      composeBar.classList.remove('hidden');
+      return;
+    }
+
+    composeBar.classList.add('hidden');
+    quickStrip.classList.add('hidden');
+    isQuickOpen = false;
+    dock.classList.remove('hidden');
+
+    const keepDockVisible =
+      isPointerOverPet ||
+      isPointerOverChrome ||
+      isVoiceActive ||
+      (activeCard && activeCard.unread);
+
+    if (keepDockVisible) {
+      clearTimeout(hideDockTimer);
+      dock.classList.remove('hidden-idle');
+    } else {
+      clearTimeout(hideDockTimer);
+      hideDockTimer = setTimeout(() => {
+        if (!isPointerOverPet && !isPointerOverChrome && !isComposing && !isVoiceActive && !(activeCard && activeCard.unread)) {
+          dock.classList.add('hidden-idle');
+        }
+      }, 450);
+    }
+
+    // Thread chevron + badge visibility
+    if (activeCard) {
+      threadDivider.classList.remove('hidden');
+      threadToggleBtn.classList.remove('hidden');
+      threadChevron.style.transform = activeCard.collapsed ? 'rotate(0deg)' : 'rotate(180deg)';
+      if (activeCard.unread) {
+        unreadBadge.textContent = '1';
+        unreadBadge.classList.remove('hidden', 'done');
+      } else if (activeCard.kind === 'sent' || activeCard.kind === 'incoming') {
+        unreadBadge.textContent = '✓';
+        unreadBadge.classList.remove('hidden');
+        unreadBadge.classList.add('done');
+      } else {
+        unreadBadge.classList.add('hidden');
+      }
+    } else {
+      threadDivider.classList.add('hidden');
+      threadToggleBtn.classList.add('hidden');
+      unreadBadge.classList.add('hidden');
+    }
+  }
+
+  function renderCard() {
+    if (!activeCard || activeCard.collapsed) {
+      statusCard.classList.add('hidden');
+      syncDockVisibility();
+      return;
+    }
+
+    statusCard.classList.remove('hidden');
+    cardBadge.className = 'status-icon';
+    cardBadge.textContent = '';
+
+    if (activeCard.kind === 'working') {
+      cardBadge.classList.add('working');
+    } else if (activeCard.kind === 'sent') {
+      cardBadge.classList.add('success');
+      cardBadge.textContent = '✓';
+    } else if (activeCard.kind === 'incoming') {
+      cardBadge.classList.add('incoming');
+      cardBadge.textContent = '●';
+    } else if (activeCard.kind === 'typing') {
+      cardBadge.classList.add('typing');
+    }
+
+    cardTitle.textContent = activeCard.title;
+    cardBody.textContent = activeCard.text;
+
+    if (activeCard.kind === 'incoming' || activeCard.kind === 'sent') {
+      cardFooter.classList.remove('hidden');
+      cardTime.textContent = formatTime(activeCard.time);
+      cardReplyBtn.classList.toggle('hidden', activeCard.kind !== 'incoming');
+    } else {
+      cardFooter.classList.add('hidden');
+    }
+
+    syncDockVisibility();
+  }
+
+  function openCompose() {
+    isComposing = true;
+    isVoiceActive = false;
+    voiceBtn.classList.remove('active');
+    voicePill.classList.add('hidden');
+    stateMachine.setComposing(true);
+    setIgnoreMouse(false);
+    petApi.focusWindow();
+    syncDockVisibility();
+    updateSendButton();
+    setTimeout(() => composeInput.focus(), 20);
+  }
+
+  function closeCompose() {
+    isComposing = false;
+    isQuickOpen = false;
+    stateMachine.setComposing(false);
+    composeInput.blur();
+    syncDockVisibility();
+  }
+
+  function updateSendButton() {
+    const hasText = composeInput.value.trim().length > 0;
+    sendBtn.disabled = !hasText;
+    sendBtn.classList.toggle('ready', hasText);
+  }
+
+  async function submitCompose() {
+    const raw = composeInput.value.trim();
+    if (!raw) return;
+
+    composeInput.value = '';
+    updateSendButton();
+    closeCompose();
+    petApi.sendTyping(false);
+
+    const res = await petApi.sendMessage(raw);
+    if (!res || !res.ok) return;
+
+    clearTimeout(sentSettleTimer);
+    stateMachine.onMessageSent(1500);
+    activeCard = {
+      kind: 'working',
+      title: 'Sending...',
+      text: res.message.text,
+      time: res.message.timestamp,
+      unread: false,
+      collapsed: false
+    };
+    renderCard();
+
+    sentSettleTimer = setTimeout(() => {
+      if (activeCard && activeCard.kind === 'working') {
+        activeCard = {
+          kind: 'sent',
+          title: 'Sent (offline UI preview)',
+          text: res.message.text,
+          time: res.message.timestamp,
+          unread: false,
+          collapsed: false
+        };
+        renderCard();
+      }
+    }, 1500);
+  }
+
+  // Global mouse move for dynamic click-through
+  window.addEventListener('mousemove', (e) => {
+    if (isDragging) {
+      petApi.moveDrag().then((res) => {
+        if (res) {
+          dragMovedDist = Math.max(dragMovedDist, res.moved || 0);
+          stateMachine.onDragMove(res.dx || 0);
+        }
+      });
+      return;
+    }
+    updateMouseIgnore(e.clientX, e.clientY);
+  });
+
+  window.addEventListener('mouseleave', () => {
+    if (!isDragging && !isComposing) {
+      setIgnoreMouse(true);
+    }
+  });
+
+  // Pet canvas interactions: hover, poke, drag, right-click menu
+  petStage.addEventListener('mouseenter', () => {
+    isPointerOverPet = true;
+    stateMachine.onHoverEnter();
+    syncDockVisibility();
+  });
+
+  petStage.addEventListener('mouseleave', () => {
+    isPointerOverPet = false;
+    stateMachine.onHoverLeave();
+    syncDockVisibility();
+  });
+
+  petStage.addEventListener('mousedown', (e) => {
+    if (e.button === 2) {
+      petApi.showContextMenu();
+      return;
+    }
+    if (e.button !== 0) return;
+    isDragging = true;
+    dragMovedDist = 0;
+    dragStartPos = { x: e.screenX, y: e.screenY };
+    petStage.classList.add('dragging');
+    setIgnoreMouse(false);
+    petApi.beginDrag();
+    stateMachine.onDragStart();
+  });
+
+  window.addEventListener('mouseup', (e) => {
+    if (!isDragging) return;
+    isDragging = false;
+    petStage.classList.remove('dragging');
+    const screenDist = Math.hypot(e.screenX - dragStartPos.x, e.screenY - dragStartPos.y);
+    const totalMoved = Math.max(dragMovedDist, screenDist);
+    petApi.endDrag();
+    stateMachine.onDragEnd(totalMoved);
+    if (totalMoved < 6) {
+      // Short click = pet/poke reaction!
+      stateMachine.onPoke();
+    }
+    updateMouseIgnore(e.clientX, e.clientY);
+  });
+
+  // Keep dock open while hovering UI chrome
+  for (const el of [dock, statusCard, composeBar, quickStrip, voicePill]) {
+    el.addEventListener('mouseenter', () => {
+      isPointerOverChrome = true;
+      syncDockVisibility();
+    });
+    el.addEventListener('mouseleave', () => {
+      isPointerOverChrome = false;
+      syncDockVisibility();
+    });
+    el.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      petApi.showContextMenu();
+    });
+  }
+
+  petStage.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    petApi.showContextMenu();
+  });
+
+  // Dock & Compose button handlers
+  composeOpenBtn.addEventListener('click', openCompose);
+
+  voiceBtn.addEventListener('click', () => {
+    isVoiceActive = !isVoiceActive;
+    voiceBtn.classList.toggle('active', isVoiceActive);
+    voicePill.classList.toggle('hidden', !isVoiceActive);
+    syncDockVisibility();
+  });
+
+  threadToggleBtn.addEventListener('click', () => {
+    if (!activeCard) return;
+    activeCard.collapsed = !activeCard.collapsed;
+    if (!activeCard.collapsed) {
+      activeCard.unread = false;
+    }
+    renderCard();
+  });
+
+  cardCollapseBtn.addEventListener('click', () => {
+    if (!activeCard) return;
+    activeCard.collapsed = true;
+    renderCard();
+  });
+
+  cardCloseBtn.addEventListener('click', () => {
+    activeCard = null;
+    renderCard();
+  });
+
+  cardReplyBtn.addEventListener('click', () => {
+    if (activeCard) {
+      activeCard.unread = false;
+    }
+    openCompose();
+  });
+
+  plusBtn.addEventListener('click', () => {
+    isQuickOpen = !isQuickOpen;
+    quickStrip.classList.toggle('hidden', !isQuickOpen);
+    composeInput.focus();
+  });
+
+  quickStrip.addEventListener('click', (e) => {
+    const btn = e.target.closest('.chip-btn');
+    if (!btn) return;
+    const token = btn.getAttribute('data-insert') || '';
+    composeInput.value += token;
+    updateSendButton();
+    composeInput.focus();
+  });
+
+  composeInput.addEventListener('input', () => {
+    updateSendButton();
+    stateMachine.onUserInputTyping();
+    petApi.sendTyping(true);
+    clearTimeout(localTypingTimer);
+    localTypingTimer = setTimeout(() => petApi.sendTyping(false), 1200);
+  });
+
+  composeInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      submitCompose();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      closeCompose();
+    }
+  });
+
+  sendBtn.addEventListener('click', submitCompose);
+
+  // Incoming IPC listeners (from Tray / MockTransport / future WebSocket engine)
+  petApi.onFriendTyping(({ isTyping }) => {
+    stateMachine.setFriendTyping(isTyping);
+    if (isTyping) {
+      activeCard = {
+        kind: 'typing',
+        title: 'Friend is typing...',
+        text: 'Drafting a reply...',
+        time: Date.now(),
+        unread: false,
+        collapsed: false
+      };
+      renderCard();
+    } else if (activeCard && activeCard.kind === 'typing') {
+      activeCard = null;
+      renderCard();
+    }
+  });
+
+  petApi.onIncomingMessage((msg) => {
+    clearTimeout(sentSettleTimer);
+    stateMachine.onMessageReceived(2200);
+    activeCard = {
+      kind: 'incoming',
+      title: 'Friend',
+      text: msg.text,
+      time: msg.timestamp || Date.now(),
+      unread: true,
+      collapsed: false
+    };
+    renderCard();
+  });
+
+  petApi.onResetState(() => {
+    isComposing = false;
+    isVoiceActive = false;
+    voiceBtn.classList.remove('active');
+    voicePill.classList.add('hidden');
+    activeCard = null;
+    stateMachine.setComposing(false);
+    renderCard();
+  });
+
+  // Initial state
+  renderCard();
+})();
