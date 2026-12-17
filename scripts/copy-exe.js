@@ -2,8 +2,8 @@ const fs = require('fs');
 const path = require('path');
 
 const rootDir = path.resolve(__dirname, '..');
-const builtExe = path.join(rootDir, 'dist', 'chat.exe');
-const targetExe = path.join(rootDir, 'chat.exe');
+const builtExe = path.join(rootDir, 'dist', 'ChatyPet.exe');
+const targetExe = path.join(rootDir, 'ChatyPet.exe');
 
 if (!fs.existsSync(builtExe)) {
   console.error(`Expected build artifact not found at: ${builtExe}`);

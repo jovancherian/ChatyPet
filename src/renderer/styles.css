@@ -204,8 +204,6 @@ body {
 
 #pet-canvas {
   display: block;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
 }
 
 /* Bottom dock & compose bar */

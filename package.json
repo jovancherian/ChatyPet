@@ -1,7 +1,7 @@
 {
-  "name": "codex-chat-stream",
+  "name": "chatypet",
   "version": "0.1.0",
-  "description": "Codex-style animated desktop mascot communicator",
+  "description": "ChatyPet animated desktop mascot communicator",
   "main": "src/main/main.js",
   "scripts": {
     "start": "electron .",
@@ -9,8 +9,8 @@
     "build:exe": "electron-builder --win portable && node scripts/copy-exe.js"
   },
   "build": {
-    "appId": "com.codexchatstream.pet",
-    "productName": "chat",
+    "appId": "com.chatypet.app",
+    "productName": "ChatyPet",
     "compression": "store",
     "electronLanguages": [
       "en-US"
@@ -35,7 +35,7 @@
       "icon": "assets/icon.ico"
     },
     "portable": {
-      "artifactName": "chat.exe"
+      "artifactName": "ChatyPet.exe"
     }
   },
   "devDependencies": {

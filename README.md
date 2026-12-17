@@ -1,6 +1,6 @@
-# Codex Chat Stream
+# ChatyPet
 
-A standalone Windows desktop companion (`chat.exe`) inspired by Codex Pets, built with Electron and pixel-art canvas animations for low-distraction 1:1 communication.
+A standalone Windows desktop companion (`ChatyPet.exe`) inspired by Codex Pets, built with Electron and pixel-art canvas animations for low-distraction 1:1 communication.
 
 Currently implemented as **Task 1 (UI/UX & Animations Preview)**: messages stay local via a mock transport while all mascot animations, desktop click-through, and chat cards work end-to-end.
 
@@ -18,12 +18,12 @@ Currently implemented as **Task 1 (UI/UX & Animations Preview)**: messages stay 
 ## Project Structure
 
 ```text
-Codex-Chat-Stream/
+ChatyPet/
 ├── Animations/                 # Reference pet screenshots and clips
 ├── assets/                     # Generated icon.png, icon.ico, and tray.png
 ├── scripts/
 │   ├── generate-icons.js       # Generates PNG/ICO assets from sprite matrices
-│   └── copy-exe.js             # Copies built dist/chat.exe to repo root
+│   └── copy-exe.js             # Copies built dist/ChatyPet.exe to repo root
 ├── src/
 │   ├── main/
 │   │   ├── main.js             # Electron window, tray, IPC, and drag clamping
@@ -36,7 +36,7 @@ Codex-Chat-Stream/
 │       ├── pet/                # Palette, sprite matrices, stateMachine, renderer
 │       └── ui/                 # Dock, compose bar, and card controller
 ├── tests/                      # Automated unit tests (node --test)
-├── chat.exe                    # Standalone portable Windows executable
+├── ChatyPet.exe                # Standalone portable Windows executable
 ├── package.json                # Scripts and electron-builder config
 └── requirements.txt            # Recorded Node.js / npm dependencies
 ```
@@ -46,7 +46,7 @@ Codex-Chat-Stream/
 ## Prerequisites & Installation
 
 - **Windows 10 / 11 (x64)**
-- **Node.js `>= 24.19.0`** and **npm `>= 12.0.2`** (only needed for development or rebuilding `chat.exe`)
+- **Node.js `>= 24.19.0`** and **npm `>= 12.0.2`** (only needed for development or rebuilding `ChatyPet.exe`)
 
 ```powershell
 npm.cmd install
@@ -57,7 +57,7 @@ node node_modules/electron/install.js
 
 ## Usage
 
-Run the prebuilt [chat.exe](chat.exe) directly, or launch in development mode:
+Run the prebuilt [ChatyPet.exe](ChatyPet.exe) directly, or launch in development mode:
 
 ```powershell
 npm.cmd start
@@ -78,7 +78,7 @@ Run the unit tests:
 npm.cmd test
 ```
 
-Build the standalone portable `chat.exe`:
+Build the standalone portable `ChatyPet.exe`:
 
 ```powershell
 npm.cmd run build:exe
@@ -88,10 +88,10 @@ npm.cmd run build:exe
 
 ## Roadmap
 
-- **Task 1 (Completed):** Pixel-art mascot, animations, transparent overlay, messaging UI/UX, and `chat.exe` packaging.
+- **Task 1 (Completed):** Pixel-art mascot, animations, transparent overlay, messaging UI/UX, and `ChatyPet.exe` packaging.
 - **Task 2 (Planned):** Self-hosted WebSocket + SQLite relay on Ubuntu Server over Tailscale (`wss://`) replacing `mockTransport.js`.
 
 ---
 
 > [!WARNING]
-> This application is **not approved or signed by Microsoft**; to run `chat.exe`, Windows Defender **Smart App Control** must be turned **off**.
+> This application is **not approved or signed by Microsoft**; to run `ChatyPet.exe`, Windows Defender **Smart App Control** must be turned **off**.

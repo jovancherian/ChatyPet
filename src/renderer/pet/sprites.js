@@ -6,390 +6,308 @@
     root.PetSprites = exported;
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
-  const GRID_W = 36;
-  const GRID_H = 40;
+  // CSS logical stage dimensions.
+  // Inside this stage, the 105x144 reference coordinate rig is drawn at MODEL_SCALE (0.83)
+  // so idle visual width matches ~87 CSS px (~108 px on 125% Windows DPI scaling),
+  // matching Feedback.mp4's reference mascot while leaving safe headroom for waves/jumps/sparks.
+  const STAGE_W = 130;
+  const STAGE_H = 148;
+  const REF_W = 105;
+  const REF_H = 144;
+  const MODEL_SCALE = 0.94;
+  const MODEL_OFFSET_X = (STAGE_W - REF_W * MODEL_SCALE) / 2;
+  const MODEL_OFFSET_Y = 8;
 
-  // Base 5-lobe cloud head (rows 0..24, 36 cols wide)
-  // Fluffy scalloped cloud silhouette with luminous top rim matching picture_of_pet.png
-  const HEAD_BASE = [
-    '....................................',
-    '...........SSSSSSSS.................',
-    '.........SSHHHHHHHHSS...............',
-    '........SHHLLLLLLLLLLSS..SSSS.......',
-    '.......SHLLLLLLLLLLLLLLSSHHHHSS.....',
-    '.......SLLLLLLLLLLLLLLLLLLLLLLHS....',
-    '......SLLLLLLLLLLLLLLLLLLLLLLLLLS...',
-    '....SSSLLLLLLLLLLLLLLLLLLLLLLLLLS...',
-    '...SHLLLLLLLLLLLLLLLLLLLLLLLLLLLLS..',
-    '..SHLLLLLLLLLLLLLLLLLLLLLLLLLLLLLHS.',
-    '..SLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLS.',
-    '..SLLLLLLLLLRRRRRRRRRRRRRRRLLLLLLLS.',
-    '..SBBBBBBBBRvvvvvvvvvvvvvvvRBBBBBBD.',
-    '..DBBBBBBBBRVVVVVVVVVVVVVVVVRBBBBBD.',
-    '..DMBBBBBBRVVVVVVVVVVVVVVVVVVRBBBBD.',
-    '...DMMBBBBRVVVVVVVVVVVVVVVVVVRMMBD..',
-    '...DMMBBBBRVVVVVVVVVVVVVVVVVVRMBD...',
-    '...DMMBBBBRVVVVVVVVVVVVVVVVVVRMBD...',
-    '...DMMBBBBRVVVVVVVVVVVVVVVVVVRMD....',
-    '....DMMBBBBRVVVVVVVVVVVVVVVVRMMD....',
-    '....DSMMMMBBRVVVVVVVVVVVVVVRSMD.....',
-    '.....DSSMMBBBRRRRRRRRRRRRRRSMD......',
-    '......DDSSMMBBBBBBBBBBBBBBSSDD......',
-    '........DDDSSSSSSSSSSSSSSDDD........',
-    '...........DDDDDDDDDDDDDD...........'
+  // Closed multi-lobe cloud silhouette in 105x144 reference coordinates,
+  // matched directly to the 2px boundary trace of Animations/picture_of_pet.png.
+  const HEAD_START = [43.5, 0.8];
+  const HEAD_CURVES = [
+    // Primary top crest -> crown dip -> upper-right dome
+    [51.5, 0.2, 56.8, 3.0, 60.5, 6.4],
+    [68.2, 2.2, 83.2, 5.2, 88.2, 16.5],
+    // Upper-right notch -> wide right cheek puff
+    [94.2, 20.5, 102.5, 29.0, 103.2, 40.5],
+    // Right cheek bottom -> lower-right jaw puff
+    [104.2, 54.0, 100.5, 69.5, 91.8, 78.2],
+    // Bottom chin arch right -> center -> left
+    [84.5, 84.0, 68.5, 85.4, 52.5, 85.4],
+    [35.5, 85.4, 21.0, 83.6, 13.8, 77.6],
+    // Lower-left jaw -> lower cheek notch -> protruding mid-left cheek puff
+    [7.2, 71.8, 5.5, 64.0, 6.0, 58.6],
+    [-0.5, 53.5, -0.8, 37.5, 4.8, 30.8],
+    // Upper-left puff -> upper-left notch -> back up to top dome
+    [9.2, 23.2, 16.5, 19.8, 22.0, 18.8],
+    [23.2, 8.8, 32.8, 1.4, 43.5, 0.8]
   ];
 
-  // Compact rounded torso (rows 24..33) with clean cyan ">_" emblem
-  const TORSO_BASE = [
-    '...........DDDDDDDDDDDD.............',
-    '..........DBBBLLLLBBBBBD............',
-    '.........DBBBBCBBBBBBBBBD...........',
-    '.........DBBBBBWCBBBBBBBD...........',
-    '.........DBBBBCWBBWCWBBBD...........',
-    '.........DMBBBBBBBBBBBBMD...........',
-    '..........DMMBBBBBBBBMMD............',
-    '..........DSSMMMMMMMMSSD............',
-    '...........DDDD..DDDDDD.............'
+  // Top luminous rim highlight arcs hugging upper cloud lobes
+  const HEAD_RIM_STROKES = [
+    { start: [24.8, 16.8], cp1: [27.8, 5.0], cp2: [46.5, 1.2], end: [59.5, 7.2], width: 3.4 },
+    { start: [62.2, 6.6], cp1: [70.5, 4.4], cp2: [81.5, 8.2], end: [86.8, 16.2], width: 2.8 },
+    { start: [7.2, 31.2], cp1: [11.2, 23.4], cp2: [17.0, 20.6], end: [22.4, 19.8], width: 2.1 }
   ];
 
-  // Visor eyes placed inside screen region (16x9 inner box at x=11, y=13)
-  const EYES = {
-    active: [
-      '................',
-      '................',
-      '..CC............',
-      '...CC...........',
-      '....CC..........',
-      '...CC...........',
-      '..CC.....CCCCC..',
-      '................',
-      '................'
-    ],
-    wink: [
-      '................',
-      '................',
-      '..CC............',
-      '...CC...........',
-      '....CC..........',
-      '...CC....CCCC...',
-      '..CC............',
-      '................',
-      '................'
-    ],
-    blink: [
-      '................',
-      '................',
-      '................',
-      '..C..C....C..C..',
-      '..CCCC....CCCC..',
-      '................',
-      '................',
-      '................',
-      '................'
-    ],
-    lookDown: [
-      '................',
-      '................',
-      '....CC..........',
-      '...CC...........',
-      '..CC.....CCCC...',
-      '...CC...........',
-      '....CC..........',
-      '................',
-      '................'
-    ],
-    poke: [
-      '................',
-      '................',
-      '................',
-      '..CCCC..........',
-      '.........CCCCC..',
-      '................',
-      '................',
-      '................',
-      '................'
-    ],
-    dizzy: [
-      '................',
-      '................',
-      '..........CC....',
-      '..CCCC...CC.....',
-      '........CC......',
-      '.........CC.....',
-      '..........CC....',
-      '................',
-      '................'
-    ],
-    celebrate: [
-      '................',
-      '................',
-      '...CC......CC...',
-      '..C..C....C..C..',
-      '.C....C..C....C.',
-      '................',
-      '................',
-      '................',
-      '................'
-    ],
-    focused: [
-      '................',
-      '................',
-      '................',
-      '..C..C....C..C..',
-      '...CC......CC...',
-      '................',
-      '................',
-      '................',
-      '................'
-    ]
+  // Rounded dark-navy torso geometry (in reference coordinates)
+  const TORSO_BOUNDS = {
+    x: 30.0,
+    y: 80.5,
+    w: 47.0,
+    h: 34.0
   };
 
-  // Overlay stamp helper onto a 2D char buffer
-  function createBuffer(w = GRID_W, h = GRID_H) {
-    return Array.from({ length: h }, () => Array(w).fill('.'));
-  }
-
-  function stampLines(buf, lines, ox, oy) {
-    for (let y = 0; y < lines.length; y++) {
-      const ty = oy + y;
-      if (ty < 0 || ty >= buf.length) continue;
-      const row = lines[y];
-      for (let x = 0; x < row.length; x++) {
-        const tx = ox + x;
-        if (tx < 0 || tx >= buf[0].length) continue;
-        const ch = row[x];
-        if (ch !== '.') buf[ty][tx] = ch;
-      }
-    }
-  }
-
-  function stampArm(buf, side, pose, frame = 0) {
-    // Tucked rounded arms hugging torso sides
-    if (pose === 'idle') {
-      const left = ['..SS.', '.SLLD', '.DBBD', '.DMMD', '..DD.'];
-      const right = ['.SS..', 'DLLS.', 'DBBD.', 'DMMD.', '.DD..'];
-      stampLines(buf, left, 6, 26);
-      stampLines(buf, right, 23, 26);
-    } else if (pose === 'wave') {
-      const upOffset = frame % 2 === 0 ? 0 : -1;
-      const leftWave = ['.SS.', 'DLLS', 'DBBD', 'DMMD', '.DD.'];
-      const rightIdle = ['.SS..', 'DLLS.', 'DBBD.', 'DMMD.', '.DD..'];
-      stampLines(buf, leftWave, 3, 22 + upOffset);
-      stampLines(buf, rightIdle, 23, 26);
-    } else if (pose === 'celebrate') {
-      const boost = frame % 2 === 0 ? -1 : 0;
-      const leftUp = ['.SS.', 'DLLS', 'DBBD', 'DMMD', '.DD.'];
-      const rightUp = ['.SS.', 'SLLD', 'DBBD', 'DMMD', '.DD.'];
-      stampLines(buf, leftUp, 3, 20 + boost);
-      stampLines(buf, rightUp, 28, 20 + boost);
-    } else if (pose === 'drag') {
-      const swing = frame % 2 === 0 ? 0 : 2;
-      const leftFlail = ['.SS.', 'DLLS', 'DBBD', '.DD.'];
-      const rightFlail = ['.SS.', 'SLLD', 'DBBD', '.DD.'];
-      stampLines(buf, leftFlail, 4, 24 + swing);
-      stampLines(buf, rightFlail, 27, 26 - swing);
-    } else if (pose === 'walk') {
-      const f = frame % 4;
-      const lY = f === 1 ? 25 : f === 3 ? 28 : 26;
-      const rY = f === 3 ? 25 : f === 1 ? 28 : 26;
-      const arm = ['.SS.', 'DLLD', 'DBBD', '.DD.'];
-      stampLines(buf, arm, 6, lY);
-      stampLines(buf, arm, 24, rY);
-    } else if (pose === 'typingLaptop') {
-      const tap = frame % 2;
-      const hand = ['.SS.', 'DLLD', 'DBBD', '.DD.'];
-      stampLines(buf, hand, 8, 28 + tap);
-      stampLines(buf, hand, 22, 29 - tap);
-    } else if (pose === 'lookDown') {
-      const arm = ['.SS.', 'DLLD', 'DMBD', '.DD.'];
-      stampLines(buf, arm, 7, 27);
-      stampLines(buf, arm, 23, 27);
-    }
-  }
-
-  function stampLegs(buf, pose, frame = 0) {
-    const leg = ['.DDD.', 'DBBBD', 'DMMMD', '.DDD.'];
-    if (pose === 'idle' || pose === 'lookDown' || pose === 'typingLaptop') {
-      stampLines(buf, leg, 11, 32);
-      stampLines(buf, leg, 18, 32);
-    } else if (pose === 'celebrate') {
-      const hop = frame % 2 === 0 ? -1 : 0;
-      stampLines(buf, leg, 11, 31 + hop);
-      stampLines(buf, leg, 18, 31 + hop);
-    } else if (pose === 'drag') {
-      const kick = frame % 2 === 0 ? 1 : -1;
-      stampLines(buf, leg, 11, 32 + kick);
-      stampLines(buf, leg, 18, 32 - kick);
-    } else if (pose === 'walk') {
-      const f = frame % 4;
-      const lX = f === 1 ? 10 : f === 3 ? 13 : 11;
-      const rX = f === 3 ? 20 : f === 1 ? 17 : 18;
-      const lY = f === 1 ? 31 : 32;
-      const rY = f === 3 ? 31 : 32;
-      stampLines(buf, leg, lX, lY);
-      stampLines(buf, leg, rX, rY);
-    }
-  }
-
-  function stampLaptop(buf, frame = 0) {
-    // Mini glowing blue laptop held in front of torso while sending/working
-    const g = frame % 2 === 0 ? 'W' : 'C';
-    const laptop = [
-      '....RRRRRRRRRR....',
-      '...RllllllllllR...',
-      '...RkkkkkkkkkkR...',
-      '...Rkkkk' + g + 'kkkkkR...',
-      '...Rkkkkk' + g + 'kkkkR...',
-      '...Rkkkk' + g + 'kkkkkR...',
-      '..RRRRRRRRRRRRRR..',
-      '.RKKKKKKKKKKKKKKR.',
-      '.RRRRRRRRRRRRRRRR.'
-    ];
-    stampLines(buf, laptop, 9, 28);
-  }
-
-  function stampSpark(buf, frame = 0) {
-    // Yellow lightning/spark burst from reaction_to_touch.mp4
-    const boltA = [
-      '..YY.',
-      '.YY..',
-      'YYYy.',
-      '..Yy.',
-      '.Yy..'
-    ];
-    const boltB = [
-      '.Y..Y',
-      '..YY.',
-      '.YYy.',
-      '..y..',
-      '.y.y.'
-    ];
-    stampLines(buf, frame % 2 === 0 ? boltA : boltB, 2, 10);
-  }
-
-  function stampPuff(buf, side, frame = 0) {
-    const puff = frame % 2 === 0
-      ? ['.PP.', 'PPPP', '.pp.']
-      : ['..P.', '.PP.', '..p.'];
-    if (side === 'topLeft') {
-      stampLines(buf, puff, 2, 5);
-    } else if (side === 'trail') {
-      stampLines(buf, puff, 2, 33);
-    }
-  }
+  // Visor squircle base geometry (slightly right-of-center in idle 3/4 stance matching picture_of_pet.png)
+  const VISOR_BASE = {
+    cx: 59.5,
+    cy: 53.6,
+    w: 59.0,
+    h: 40.6,
+    r: 10.6
+  };
 
   /**
-   * Composes a complete 36x40 sprite matrix for the requested mascot state + frame.
+   * Computes smoothly interpolated anatomical pose parameters for the current state + frame.
    */
-  function composeSprite({
+  function solvePose({
     state = 'idle',
     frame = 0,
     isBlinking = false,
     headOffsetY = 0,
-    facing = 0
+    facing = 1
   } = {}) {
-    const buf = createBuffer(GRID_W, GRID_H);
+    const f = Math.abs(Math.floor(frame));
+    const phase2 = f % 2;
+    const phase4 = f % 4;
+    const walkSin = phase4 === 1 ? 1 : phase4 === 3 ? -1 : 0;
 
-    // Determine pose parameters from state
-    let armPose = 'idle';
-    let legPose = 'idle';
-    let eyeKey = isBlinking ? 'blink' : 'active';
-    let headDy = headOffsetY;
-    let headDx = 0;
+    let bodyShiftX = 0;
+    let bodyShiftY = headOffsetY * 2.2;
+    let headShiftX = 0;
+    let headShiftY = 0;
+    let headTiltRad = 0;
+    let visorShiftX = 0;
+    let visorShiftY = 0;
+    let eyeMode = isBlinking ? 'blink' : 'wink';
+    let showForegroundArms = false;
+    let prop = null; // null | 'laptop' | 'spark' | 'puffTop' | 'puffTrail'
+    let sparkFrame = phase2;
+
+    // Articulated arm descriptors (shoulder origin tucked snugly under chin, angle radians, curve bend, stretch)
+    // angle = 0 points straight down; positive tilts clockwise (leftward on viewer left), negative outward
+    let leftArm = { sx: 29.8, sy: 85.5, angle: 0.24, bend: 1.02, len: 0.96, raiseFront: false };
+    let rightArm = { sx: 76.8, sy: 85.5, angle: -0.22, bend: 1.0, len: 0.96, raiseFront: false };
+
+    // Articulated leg descriptors (hip origin in ref coords, angle, vertical lift)
+    let leftLeg = { hx: 40.6, hy: 110.8, angle: 0.0, lift: 0.0, scaleY: 1.0 };
+    let rightLeg = { hx: 65.2, hy: 110.8, angle: 0.0, lift: 0.0, scaleY: 1.0 };
 
     switch (state) {
       case 'idle':
-        armPose = 'idle';
-        legPose = 'idle';
-        eyeKey = isBlinking ? 'blink' : 'active';
+        eyeMode = isBlinking ? 'blink' : 'wink';
         break;
+
       case 'hover':
-        armPose = 'wave';
-        legPose = 'idle';
-        eyeKey = isBlinking ? 'blink' : 'wink';
+        eyeMode = isBlinking ? 'blink' : 'wink';
+        headTiltRad = -0.04;
+        visorShiftX = -1.2;
+        showForegroundArms = true;
+        leftArm = {
+          sx: 29.0,
+          sy: 86.5,
+          angle: phase2 === 0 ? 1.85 : 2.15,
+          bend: 0.72,
+          len: 1.05,
+          raiseFront: true
+        };
+        rightArm = {
+          sx: 77.2,
+          sy: 87.0,
+          angle: -0.42,
+          bend: 0.9,
+          len: 1.0,
+          raiseFront: false
+        };
         break;
+
       case 'poke':
-        armPose = 'drag';
-        legPose = 'idle';
-        eyeKey = 'poke';
-        headDy += frame % 2 === 0 ? -1 : 0;
+        eyeMode = 'poke';
+        prop = 'spark';
+        headShiftY = phase2 === 0 ? -2.2 : 0.8;
+        headTiltRad = phase2 === 0 ? -0.05 : 0.04;
+        leftArm = { sx: 31.2, sy: 87.2, angle: 1.05, bend: 0.72, len: 0.92, raiseFront: true };
+        rightArm = { sx: 75.8, sy: 87.2, angle: -1.05, bend: 0.72, len: 0.92, raiseFront: true };
+        leftLeg = { hx: 40.6, hy: 110.8, angle: 0.08, lift: -1.2, scaleY: 0.95 };
+        rightLeg = { hx: 65.2, hy: 110.8, angle: -0.08, lift: -1.2, scaleY: 0.95 };
         break;
+
       case 'dragging':
-        armPose = 'drag';
-        legPose = 'drag';
-        eyeKey = isBlinking ? 'blink' : 'active';
+        eyeMode = isBlinking ? 'blink' : 'active';
+        prop = 'puffTop';
+        headTiltRad = facing >= 0 ? 0.05 : -0.05;
+        visorShiftX = facing >= 0 ? 1.5 : -7.0;
+        leftArm = {
+          sx: 31.2,
+          sy: 87.2,
+          angle: phase2 === 0 ? 1.12 : 0.72,
+          bend: 0.72,
+          len: 0.92,
+          raiseFront: true
+        };
+        rightArm = {
+          sx: 75.8,
+          sy: 87.2,
+          angle: phase2 === 0 ? -0.72 : -1.12,
+          bend: 0.72,
+          len: 0.92,
+          raiseFront: true
+        };
+        leftLeg = { hx: 40.6, hy: 110.8, angle: phase2 === 0 ? 0.28 : -0.22, lift: phase2 === 0 ? -2.0 : 1.0, scaleY: 0.96 };
+        rightLeg = { hx: 65.2, hy: 110.8, angle: phase2 === 0 ? 0.22 : -0.28, lift: phase2 === 0 ? 1.0 : -2.0, scaleY: 0.96 };
         break;
+
       case 'dizzy':
-        armPose = 'idle';
-        legPose = 'idle';
-        eyeKey = 'dizzy';
+        eyeMode = 'dizzy';
+        headTiltRad = phase2 === 0 ? -0.07 : 0.07;
+        leftArm = { sx: 30.5, sy: 87.5, angle: 0.35, bend: 1.0, len: 1.0, raiseFront: false };
+        rightArm = { sx: 76.5, sy: 87.5, angle: -0.35, bend: 1.0, len: 1.0, raiseFront: false };
         break;
+
       case 'walking':
-        armPose = 'walk';
-        legPose = 'walk';
-        eyeKey = isBlinking ? 'blink' : 'active';
-        headDx = facing >= 0 ? 1 : -1;
-        headDy += frame % 2 === 0 ? 0 : 1;
+        eyeMode = isBlinking ? 'blink' : 'active';
+        prop = 'puffTrail';
+        bodyShiftX = facing >= 0 ? 1.5 : -1.5;
+        bodyShiftY += phase2 === 0 ? -1.4 : 0.6;
+        headTiltRad = facing >= 0 ? 0.03 : -0.03;
+        visorShiftX = facing >= 0 ? 2.0 : -8.5;
+        leftArm = { sx: 30.2, sy: 84.8, angle: 0.22 + walkSin * 0.48, bend: 0.92, len: 1.05, raiseFront: false };
+        rightArm = { sx: 76.8, sy: 84.8, angle: -0.20 + walkSin * 0.48, bend: 0.92, len: 1.05, raiseFront: false };
+        leftLeg = { hx: 41.2, hy: 111.0, angle: -walkSin * 0.34, lift: walkSin > 0 ? -3.0 : 0.0, scaleY: 0.98 };
+        rightLeg = { hx: 65.2, hy: 111.0, angle: walkSin * 0.34, lift: walkSin < 0 ? -3.0 : 0.0, scaleY: 0.98 };
         break;
+
       case 'typing':
-        armPose = 'lookDown';
-        legPose = 'lookDown';
-        eyeKey = isBlinking ? 'blink' : 'lookDown';
-        headDy += 1;
+        eyeMode = isBlinking ? 'blink' : 'lookDown';
+        headShiftY = 2.6;
+        visorShiftY = 4.2;
+        visorShiftX = -1.8;
+        leftArm = { sx: 30.5, sy: 85.4, angle: 0.12, bend: 1.05, len: 1.02, raiseFront: false };
+        rightArm = { sx: 76.5, sy: 85.4, angle: -0.12, bend: 1.05, len: 1.02, raiseFront: false };
         break;
+
       case 'working':
-        armPose = 'typingLaptop';
-        legPose = 'typingLaptop';
-        eyeKey = isBlinking ? 'blink' : 'focused';
+        eyeMode = isBlinking ? 'blink' : 'focused';
+        prop = 'laptop';
+        visorShiftX = 1.0;
+        visorShiftY = 1.8;
+        showForegroundArms = true;
+        leftArm = {
+          sx: 31.5,
+          sy: 88.0,
+          angle: phase2 === 0 ? -0.45 : -0.32,
+          bend: 0.65,
+          len: 0.92,
+          raiseFront: true
+        };
+        rightArm = {
+          sx: 75.5,
+          sy: 88.0,
+          angle: phase2 === 0 ? 0.32 : 0.45,
+          bend: 0.65,
+          len: 0.92,
+          raiseFront: true
+        };
+        leftLeg = { hx: 41.2, hy: 110.5, angle: 0.12, lift: -1.5, scaleY: 0.92 };
+        rightLeg = { hx: 65.2, hy: 110.5, angle: -0.12, lift: -1.5, scaleY: 0.92 };
         break;
+
       case 'celebrate':
-        armPose = 'celebrate';
-        legPose = 'celebrate';
-        eyeKey = 'celebrate';
-        headDy += frame % 2 === 0 ? -1 : 0;
+        eyeMode = 'celebrate';
+        bodyShiftY += phase2 === 0 ? -3.0 : 0.0;
+        showForegroundArms = true;
+        leftArm = {
+          sx: 29.0,
+          sy: 86.0,
+          angle: phase2 === 0 ? 2.25 : 1.95,
+          bend: 0.72,
+          len: 1.06,
+          raiseFront: true
+        };
+        rightArm = {
+          sx: 77.5,
+          sy: 86.0,
+          angle: phase2 === 0 ? -2.25 : -1.95,
+          bend: 0.72,
+          len: 1.06,
+          raiseFront: true
+        };
+        leftLeg = { hx: 41.2, hy: 110.5, angle: 0.16, lift: phase2 === 0 ? -2.4 : 0, scaleY: 0.95 };
+        rightLeg = { hx: 65.2, hy: 110.5, angle: -0.16, lift: phase2 === 0 ? -2.4 : 0, scaleY: 0.95 };
         break;
+
       default:
         break;
     }
 
-    // Draw back-to-front: legs -> torso -> head -> eyes -> arms (foreground for raised poses) -> props/particles
-    stampLegs(buf, legPose, frame);
-    stampLines(buf, TORSO_BASE, 0, 24);
-    if (armPose !== 'celebrate' && armPose !== 'wave') {
-      stampArm(buf, 'both', armPose, frame);
-    }
+    const visorCx = VISOR_BASE.cx + visorShiftX;
+    const visorCy = VISOR_BASE.cy + visorShiftY;
 
-    stampLines(buf, HEAD_BASE, headDx, headDy);
-    const eyeLines = EYES[eyeKey] || EYES.active;
-    const eyeDy = headDy + 13;
-    stampLines(buf, eyeLines, 11 + headDx, eyeDy);
-
-    if (armPose === 'celebrate' || armPose === 'wave') {
-      stampArm(buf, 'both', armPose, frame);
-    }
-
-    if (state === 'working') {
-      stampLaptop(buf, frame);
-    }
-    if (state === 'poke') {
-      stampSpark(buf, frame);
-    }
-    if (state === 'dragging') {
-      stampPuff(buf, 'topLeft', frame);
-    }
-    if (state === 'walking') {
-      stampPuff(buf, 'trail', frame);
-    }
-
-    return buf;
+    return {
+      stageW: STAGE_W,
+      stageH: STAGE_H,
+      modelScale: MODEL_SCALE,
+      offsetX: MODEL_OFFSET_X,
+      offsetY: MODEL_OFFSET_Y,
+      state,
+      frame: f,
+      bodyShiftX,
+      bodyShiftY,
+      head: {
+        start: HEAD_START,
+        curves: HEAD_CURVES,
+        rimStrokes: HEAD_RIM_STROKES,
+        shiftX: headShiftX,
+        shiftY: headShiftY,
+        tiltRad: headTiltRad
+      },
+      visor: {
+        x: visorCx - VISOR_BASE.w / 2,
+        y: visorCy - VISOR_BASE.h / 2,
+        w: VISOR_BASE.w,
+        h: VISOR_BASE.h,
+        r: VISOR_BASE.r,
+        cx: visorCx,
+        cy: visorCy
+      },
+      eyeMode,
+      torso: TORSO_BOUNDS,
+      leftArm,
+      rightArm,
+      leftLeg,
+      rightLeg,
+      showForegroundArms,
+      prop,
+      sparkFrame,
+      shadow: {
+        cx: 53.5 + bodyShiftX,
+        cy: 138.0,
+        rx: 15.2 * Math.max(0.75, 1 - Math.abs(bodyShiftY) * 0.025),
+        ry: 4.1 * Math.max(0.75, 1 - Math.abs(bodyShiftY) * 0.025)
+      }
+    };
   }
 
   return {
-    GRID_W,
-    GRID_H,
-    HEAD_BASE,
-    TORSO_BASE,
-    EYES,
-    composeSprite
+    STAGE_W,
+    STAGE_H,
+    REF_W,
+    REF_H,
+    MODEL_SCALE,
+    MODEL_OFFSET_X,
+    MODEL_OFFSET_Y,
+    HEAD_START,
+    HEAD_CURVES,
+    HEAD_RIM_STROKES,
+    TORSO_BOUNDS,
+    VISOR_BASE,
+    solvePose
   };
 });

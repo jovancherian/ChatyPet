@@ -31,7 +31,7 @@
   const cardCloseBtn = document.getElementById('card-close-btn');
 
   const stateMachine = new PetStateMachine();
-  const renderer = new PetCanvasRenderer(petCanvas, stateMachine, { pixelScale: 3 });
+  const renderer = new PetCanvasRenderer(petCanvas, stateMachine);
   renderer.start();
 
   // UI state
@@ -68,13 +68,15 @@
       }
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) continue;
-      // Tight hitbox around mascot sprite + UI chrome
-      const pad = el === petCanvas ? 4 : 2;
+      // Tight hitbox around mascot silhouette + UI chrome
+      const insetX = el === petCanvas ? 12 : 0;
+      const insetY = el === petCanvas ? 6 : 0;
+      const pad = el === petCanvas ? 0 : 2;
       if (
-        clientX >= r.left - pad &&
-        clientX <= r.right + pad &&
-        clientY >= r.top - pad &&
-        clientY <= r.bottom + pad
+        clientX >= r.left + insetX - pad &&
+        clientX <= r.right - insetX + pad &&
+        clientY >= r.top + insetY - pad &&
+        clientY <= r.bottom - insetY + pad
       ) {
         hit = true;
         break;

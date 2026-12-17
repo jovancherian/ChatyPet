@@ -117,7 +117,7 @@ function buildContextMenuTemplate() {
     },
     { type: 'separator' },
     {
-      label: 'Quit chat.exe',
+      label: 'Quit ChatyPet.exe',
       click: () => app.quit()
     }
   ];
@@ -188,7 +188,7 @@ function createTray() {
   const trayPath = path.join(__dirname, '..', '..', 'assets', 'tray.png');
   const image = nativeImage.createFromPath(trayPath);
   tray = new Tray(image);
-  tray.setToolTip('Codex Pet Chat (UI Preview)');
+  tray.setToolTip('ChatyPet (UI Preview)');
   refreshTrayMenu();
 
   tray.on('click', () => {

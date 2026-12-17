@@ -1,4 +1,4 @@
-# Codex-Chat-Stream Dependencies (Node.js / Electron Project)
+# ChatyPet Dependencies (Node.js / Electron Project)
 # Note: This project uses Node.js + npm (package.json / package-lock.json), not Python pip.
 # No Python third-party packages are installed or required by the application.
 #
