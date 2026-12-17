@@ -94,4 +94,4 @@ npm.cmd run build:exe
 ---
 
 > [!WARNING]
-> This application is **not approved or signed by Microsoft**; to run `chat.exe`, Windows Defender **Smart App Control** must be turned **off**.
+> This application is **not approved or signed by Microsoft**; to run `ChatyPet.exe`, Windows Defender **Smart App Control** must be turned **off**.
