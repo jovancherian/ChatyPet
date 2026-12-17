@@ -38,7 +38,11 @@
   let isPointerOverPet = false;
   let isPointerOverChrome = false;
   let isDragging = false;
+  let dragStartedMotion = false;
+  let activePointerId = null;
   let dragStartPos = { x: 0, y: 0 };
+  let lastPointerScreenPos = { x: 0, y: 0 };
+  let lastClientPos = { x: 0, y: 0 };
   let dragMovedDist = 0;
   let hideDockTimer = null;
   let sentSettleTimer = null;
@@ -248,13 +252,9 @@
 
   // Global mouse move for dynamic click-through
   window.addEventListener('mousemove', (e) => {
+    lastClientPos = { x: e.clientX, y: e.clientY };
     if (isDragging) {
-      petApi.moveDrag().then((res) => {
-        if (res) {
-          dragMovedDist = Math.max(dragMovedDist, res.moved || 0);
-          stateMachine.onDragMove(res.dx || 0);
-        }
-      });
+      setIgnoreMouse(false);
       return;
     }
     updateMouseIgnore(e.clientX, e.clientY);
@@ -266,7 +266,74 @@
     }
   });
 
-  // Pet canvas interactions: hover, poke, drag, right-click menu
+  function beginDragSession(e) {
+    isDragging = true;
+    dragStartedMotion = false;
+    activePointerId = e.pointerId;
+    dragMovedDist = 0;
+    dragStartPos = { x: e.screenX, y: e.screenY };
+    lastPointerScreenPos = { x: e.screenX, y: e.screenY };
+    lastClientPos = { x: e.clientX, y: e.clientY };
+    petStage.classList.add('dragging');
+    try {
+      petStage.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore synthetic/unsupported capture environments
+    }
+    setIgnoreMouse(false);
+    petApi.beginDrag();
+  }
+
+  function applyDragProgress(dx, moved) {
+    dragMovedDist = Math.max(dragMovedDist, moved || 0);
+    if (!dragStartedMotion && dragMovedDist >= 4) {
+      dragStartedMotion = true;
+      stateMachine.onDragStart();
+    }
+    if (dragStartedMotion && Math.abs(dx) > 0) {
+      stateMachine.onDragMove(dx);
+    }
+  }
+
+  function finishDragSession(screenX, screenY, clientX, clientY) {
+    if (!isDragging) return;
+    isDragging = false;
+    const pointerId = activePointerId;
+    activePointerId = null;
+    petStage.classList.remove('dragging');
+    if (pointerId !== null) {
+      try {
+        if (petStage.hasPointerCapture(pointerId)) {
+          petStage.releasePointerCapture(pointerId);
+        }
+      } catch {
+        // Ignore if capture was already lost
+      }
+    }
+
+    const screenDist =
+      typeof screenX === 'number' && typeof screenY === 'number'
+        ? Math.hypot(screenX - dragStartPos.x, screenY - dragStartPos.y)
+        : 0;
+    const startedDrag = dragStartedMotion;
+    dragStartedMotion = false;
+
+    Promise.resolve(petApi.endDrag()).then((res) => {
+      const totalMoved = Math.max(dragMovedDist, screenDist, (res && res.moved) || 0);
+      if (startedDrag || totalMoved >= 4) {
+        stateMachine.onDragEnd(totalMoved);
+      }
+      if (totalMoved < 6) {
+        // Short click = pet/poke reaction!
+        stateMachine.onPoke();
+      }
+      const cx = typeof clientX === 'number' ? clientX : lastClientPos.x;
+      const cy = typeof clientY === 'number' ? clientY : lastClientPos.y;
+      updateMouseIgnore(cx, cy);
+    });
+  }
+
+  // Pet canvas interactions: hover, poke, smooth pointer-captured drag, right-click menu
   petStage.addEventListener('mouseenter', () => {
     isPointerOverPet = true;
     stateMachine.onHoverEnter();
@@ -274,40 +341,54 @@
   });
 
   petStage.addEventListener('mouseleave', () => {
+    if (isDragging) return;
     isPointerOverPet = false;
     stateMachine.onHoverLeave();
     syncDockVisibility();
   });
 
-  petStage.addEventListener('mousedown', (e) => {
-    if (e.button === 2) {
-      petApi.showContextMenu();
-      return;
-    }
-    if (e.button !== 0) return;
-    isDragging = true;
-    dragMovedDist = 0;
-    dragStartPos = { x: e.screenX, y: e.screenY };
-    petStage.classList.add('dragging');
-    setIgnoreMouse(false);
-    petApi.beginDrag();
-    stateMachine.onDragStart();
+  petStage.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || isDragging) return;
+    e.preventDefault();
+    beginDragSession(e);
   });
 
-  window.addEventListener('mouseup', (e) => {
-    if (!isDragging) return;
-    isDragging = false;
-    petStage.classList.remove('dragging');
-    const screenDist = Math.hypot(e.screenX - dragStartPos.x, e.screenY - dragStartPos.y);
-    const totalMoved = Math.max(dragMovedDist, screenDist);
-    petApi.endDrag();
-    stateMachine.onDragEnd(totalMoved);
-    if (totalMoved < 6) {
-      // Short click = pet/poke reaction!
-      stateMachine.onPoke();
-    }
-    updateMouseIgnore(e.clientX, e.clientY);
+  petStage.addEventListener('pointermove', (e) => {
+    if (!isDragging || e.pointerId !== activePointerId) return;
+    lastClientPos = { x: e.clientX, y: e.clientY };
+    const dx = e.screenX - lastPointerScreenPos.x;
+    lastPointerScreenPos = { x: e.screenX, y: e.screenY };
+    const dist = Math.hypot(e.screenX - dragStartPos.x, e.screenY - dragStartPos.y);
+    applyDragProgress(dx, dist);
   });
+
+  petStage.addEventListener('pointerup', (e) => {
+    if (!isDragging || e.pointerId !== activePointerId) return;
+    finishDragSession(e.screenX, e.screenY, e.clientX, e.clientY);
+  });
+
+  petStage.addEventListener('pointercancel', (e) => {
+    if (!isDragging || e.pointerId !== activePointerId) return;
+    finishDragSession(e.screenX, e.screenY, e.clientX, e.clientY);
+  });
+
+  petStage.addEventListener('lostpointercapture', (e) => {
+    if (!isDragging || e.pointerId !== activePointerId) return;
+    finishDragSession(e.screenX, e.screenY, e.clientX, e.clientY);
+  });
+
+  window.addEventListener('blur', () => {
+    if (isDragging) {
+      finishDragSession(lastPointerScreenPos.x, lastPointerScreenPos.y, lastClientPos.x, lastClientPos.y);
+    }
+  });
+
+  if (typeof petApi.onDragStep === 'function') {
+    petApi.onDragStep(({ dx, moved }) => {
+      if (!isDragging) return;
+      applyDragProgress(dx || 0, moved || 0);
+    });
+  }
 
   // Keep dock open while hovering UI chrome
   for (const el of [dock, statusCard, composeBar, quickStrip, voicePill]) {

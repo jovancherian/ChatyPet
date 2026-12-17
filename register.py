@@ -23,32 +23,41 @@ def register_application(app_path, app_name):
         f"{app_name}.lnk"
     )
 
-    ps_script = """
+    # Escape single quotes for PowerShell
+    def ps_quote(value):
+        return "'" + value.replace("'", "''") + "'"
+
+    ps_script = f"""
     $shell = New-Object -ComObject WScript.Shell
-    $shortcut = $shell.CreateShortcut($args[0])
-    $shortcut.TargetPath = $args[1]
-    $shortcut.WorkingDirectory = Split-Path $args[1]
-    $shortcut.Description = $args[2]
+
+    $shortcut = $shell.CreateShortcut({ps_quote(shortcut_path)})
+
+    $shortcut.TargetPath = {ps_quote(app_path)}
+    $shortcut.WorkingDirectory = {ps_quote(os.path.dirname(app_path))}
+    $shortcut.Description = {ps_quote(app_name)}
+
     $shortcut.Save()
     """
 
     subprocess.run(
         [
-            "powershell",
+            "powershell.exe",
             "-NoProfile",
+            "-NonInteractive",
             "-Command",
-            ps_script,
-            shortcut_path,
-            app_path,
-            app_name
+            ps_script
         ],
-        check=True
+        check=True,
+        capture_output=True,
+        text=True
     )
 
-    print(f"{app_name} registered successfully!")
+    print(f"Successfully registered {app_name}!")
+    print(f"Shortcut: {shortcut_path}")
 
 
-register_application(
-    r"C:\Users\jovan\Documents\Codex-Chat-Stream\ChatyPet.exe",
-    "ChatyPet"
-)
+if __name__ == "__main__":
+    register_application(
+        r"C:\Users\jovan\Documents\Codex-Chat-Stream\ChatyPet.exe",
+        "ChatyPet"
+    )

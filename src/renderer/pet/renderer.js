@@ -631,6 +631,8 @@
       const pose = this.sprites.solvePose({
         state: snap.state,
         frame: snap.frame,
+        stateElapsedMs: snap.stateElapsedMs,
+        hoverElapsedMs: snap.hoverElapsedMs,
         isBlinking: snap.isBlinking,
         headOffsetY: snap.headOffsetY,
         facing: snap.facing
@@ -658,9 +660,19 @@
       ctx.ellipse(sh.cx, sh.cy, sh.rx, sh.ry, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // 2) Pet body shifted cleanly by vertical bobbing + facing translation
+      // 2) Pet body shifted cleanly by vertical bobbing, crouch/jump arc, squash-stretch, and tilt
       ctx.save();
       ctx.translate(pose.bodyShiftX, pose.bodyShiftY);
+      if (pose.bodyTiltRad || pose.bodyScaleX !== 1 || pose.bodyScaleY !== 1) {
+        const pivotX = 53.5;
+        const pivotY = 118.0;
+        ctx.translate(pivotX, pivotY);
+        if (pose.bodyTiltRad) ctx.rotate(pose.bodyTiltRad);
+        if (pose.bodyScaleX !== 1 || pose.bodyScaleY !== 1) {
+          ctx.scale(pose.bodyScaleX, pose.bodyScaleY);
+        }
+        ctx.translate(-pivotX, -pivotY);
+      }
 
       drawTorso(ctx, palette, pose);
 

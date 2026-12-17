@@ -136,3 +136,30 @@ test('all mascot states solve articulated vector poses with continuous Canvas2D 
   assert.ok(beziers >= 20, `expected smooth bezier vector curves, got ${beziers}`);
   assert.equal(smallTileRects, 0, 'renderer must not draw individual pixel-tile rects');
 });
+
+test('hover transition performs crouch -> both-arms-up hop -> calm settle sequence', () => {
+  let clock = 2000;
+  const sm = new PetStateMachine({ nowFn: () => clock });
+  sm.onHoverEnter();
+
+  // Crouch anticipation around 160ms
+  clock = 2160;
+  let snap = sm.step(clock);
+  let pose = solvePose(snap);
+  assert.ok(pose.bodyShiftY > 5, `expected downward crouch, got ${pose.bodyShiftY}`);
+  assert.ok(pose.leftLeg.scaleY < 0.9 && pose.rightLeg.scaleY < 0.9);
+
+  // Jump apex around 335ms: mascot leaps up with both arms raised
+  clock = 2335;
+  snap = sm.step(clock);
+  pose = solvePose(snap);
+  assert.ok(pose.bodyShiftY < -12, `expected jump apex < -12, got ${pose.bodyShiftY}`);
+  assert.ok(pose.leftArm.angle > 1.4 && pose.rightArm.angle < -1.2, 'expected both arms raised');
+  assert.equal(pose.showForegroundArms, true);
+
+  // Settled hover >= 620ms: arms back at resting sides
+  clock = 2700;
+  snap = sm.step(clock);
+  pose = solvePose(snap);
+  assert.ok(pose.leftArm.angle < 0.4 && pose.rightArm.angle > -0.4);
+});

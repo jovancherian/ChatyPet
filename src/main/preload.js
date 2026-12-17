@@ -4,8 +4,12 @@ contextBridge.exposeInMainWorld('petApi', {
   setIgnoreMouse: (ignore) => ipcRenderer.send('window:set-ignore-mouse', Boolean(ignore)),
   focusWindow: () => ipcRenderer.send('window:focus'),
   beginDrag: () => ipcRenderer.send('window:begin-drag'),
-  moveDrag: () => ipcRenderer.invoke('window:move-drag'),
-  endDrag: () => ipcRenderer.send('window:end-drag'),
+  endDrag: () => ipcRenderer.invoke('window:end-drag'),
+  onDragStep: (handler) => {
+    const listener = (_event, payload) => handler(payload);
+    ipcRenderer.on('pet:drag-step', listener);
+    return () => ipcRenderer.removeListener('pet:drag-step', listener);
+  },
   sendMessage: (text) => ipcRenderer.invoke('chat:send', text),
   sendTyping: (isTyping) => ipcRenderer.send('chat:typing', Boolean(isTyping)),
   showContextMenu: () => ipcRenderer.send('window:context-menu'),

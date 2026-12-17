@@ -10,44 +10,37 @@ const {
   nativeImage
 } = require('electron');
 const { MockTransport } = require('./transport/mockTransport');
+const { clampWindowToMascotBounds } = require('./windowBounds');
 
-const WINDOW_W = 420;
-const WINDOW_H = 390;
+const WINDOW_W = 376;
+const WINDOW_H = 364;
+// Mascot silhouette bounds inside the 376x364 overlay window (matching #pet-stage 112x136 @ MODEL_SCALE=0.78)
+const MASCOT_INSET = {
+  left: 147,
+  right: 147,
+  top: 143,
+  bottom: 110
+};
 
 let mainWindow = null;
 let tray = null;
 let transport = null;
-let dragOrigin = null;
+let dragState = null;
+let dragTimer = null;
 let isAlwaysOnTop = true;
-
-function clampToVirtualDisplays(x, y, w, h) {
-  const displays = screen.getAllDisplays();
-  if (!displays.length) return { x, y };
-
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-  for (const d of displays) {
-    const b = d.workArea;
-    minX = Math.min(minX, b.x);
-    minY = Math.min(minY, b.y);
-    maxX = Math.max(maxX, b.x + b.width);
-    maxY = Math.max(maxY, b.y + b.height);
-  }
-
-  return {
-    x: Math.round(Math.min(Math.max(x, minX - 80), maxX - w + 80)),
-    y: Math.round(Math.min(Math.max(y, minY - 60), maxY - h + 60))
-  };
-}
 
 function getDefaultPosition() {
   const primary = screen.getPrimaryDisplay().workArea;
-  return {
-    x: Math.round(primary.x + primary.width - WINDOW_W - 24),
-    y: Math.round(primary.y + primary.height - WINDOW_H - 12)
-  };
+  const rawX = primary.x + primary.width - (WINDOW_W - MASCOT_INSET.right) - 24;
+  const rawY = primary.y + primary.height - WINDOW_H + 14;
+  return clampWindowToMascotBounds(
+    rawX,
+    rawY,
+    WINDOW_W,
+    WINDOW_H,
+    MASCOT_INSET,
+    screen.getAllDisplays()
+  );
 }
 
 function buildContextMenuTemplate() {
@@ -163,6 +156,17 @@ function createWindow() {
   mainWindow.setAlwaysOnTop(true, 'screen-saver');
   mainWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   mainWindow.setIgnoreMouseEvents(true, { forward: true });
+  mainWindow.on('blur', () => {
+    if (dragState) {
+      stopDragLoop();
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.setIgnoreMouseEvents(true, { forward: true });
+      }
+    }
+  });
+  mainWindow.on('closed', () => {
+    stopDragLoop();
+  });
   mainWindow.loadFile(rendererPath);
 }
 
@@ -202,6 +206,58 @@ function createTray() {
   });
 }
 
+function stepDrag() {
+  if (!dragState || !mainWindow || mainWindow.isDestroyed()) {
+    stopDragLoop();
+    return 0;
+  }
+
+  const cur = screen.getCursorScreenPoint();
+  if (cur.x === dragState.lastCursor.x && cur.y === dragState.lastCursor.y) {
+    return dragState.maxMoved;
+  }
+
+  const dxTick = cur.x - dragState.lastCursor.x;
+  dragState.lastCursor = cur;
+
+  const totalMoved = Math.hypot(cur.x - dragState.startCursor.x, cur.y - dragState.startCursor.y);
+  dragState.maxMoved = Math.max(dragState.maxMoved, totalMoved);
+
+  const clamped = clampWindowToMascotBounds(
+    cur.x - dragState.offsetX,
+    cur.y - dragState.offsetY,
+    WINDOW_W,
+    WINDOW_H,
+    MASCOT_INSET,
+    screen.getAllDisplays()
+  );
+
+  if (clamped.x !== dragState.lastWinX || clamped.y !== dragState.lastWinY) {
+    dragState.lastWinX = clamped.x;
+    dragState.lastWinY = clamped.y;
+    mainWindow.setBounds({ x: clamped.x, y: clamped.y, width: WINDOW_W, height: WINDOW_H });
+  }
+
+  if (Math.abs(dxTick) > 0 && mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('pet:drag-step', {
+      dx: dxTick,
+      moved: dragState.maxMoved
+    });
+  }
+
+  return dragState.maxMoved;
+}
+
+function stopDragLoop() {
+  if (dragTimer) {
+    clearInterval(dragTimer);
+    dragTimer = null;
+  }
+  const moved = dragState ? dragState.maxMoved : 0;
+  dragState = null;
+  return moved;
+}
+
 function wireIpc() {
   ipcMain.on('window:set-ignore-mouse', (event, ignore) => {
     if (!isTrustedRenderer(event)) return;
@@ -218,33 +274,28 @@ function wireIpc() {
   ipcMain.on('window:begin-drag', (event) => {
     if (!isTrustedRenderer(event)) return;
     if (!mainWindow || mainWindow.isDestroyed()) return;
-    dragOrigin = {
-      cursor: screen.getCursorScreenPoint(),
-      bounds: mainWindow.getBounds()
+    stopDragLoop();
+    const cursor = screen.getCursorScreenPoint();
+    const bounds = mainWindow.getBounds();
+    dragState = {
+      offsetX: cursor.x - bounds.x,
+      offsetY: cursor.y - bounds.y,
+      startCursor: cursor,
+      lastCursor: cursor,
+      lastWinX: bounds.x,
+      lastWinY: bounds.y,
+      maxMoved: 0
     };
+    dragTimer = setInterval(stepDrag, 8);
   });
 
-  ipcMain.handle('window:move-drag', (event) => {
+  ipcMain.handle('window:end-drag', (event) => {
     if (!isTrustedRenderer(event)) return { moved: 0 };
-    if (!mainWindow || mainWindow.isDestroyed() || !dragOrigin) {
-      return { moved: 0 };
+    if (dragState) {
+      stepDrag();
     }
-    const cur = screen.getCursorScreenPoint();
-    const dx = cur.x - dragOrigin.cursor.x;
-    const dy = cur.y - dragOrigin.cursor.y;
-    const clamped = clampToVirtualDisplays(
-      dragOrigin.bounds.x + dx,
-      dragOrigin.bounds.y + dy,
-      dragOrigin.bounds.width,
-      dragOrigin.bounds.height
-    );
-    mainWindow.setPosition(clamped.x, clamped.y);
-    return { dx, dy, moved: Math.hypot(dx, dy) };
-  });
-
-  ipcMain.on('window:end-drag', (event) => {
-    if (!isTrustedRenderer(event)) return;
-    dragOrigin = null;
+    const moved = stopDragLoop();
+    return { moved };
   });
 
   ipcMain.handle('chat:send', (event, text) => {
@@ -298,6 +349,7 @@ if (!gotSingleLock) {
   });
 
   app.on('before-quit', () => {
+    stopDragLoop();
     if (transport) transport.disconnect();
   });
 

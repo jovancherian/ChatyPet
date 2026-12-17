@@ -23,6 +23,7 @@
       this.nowFn = options.nowFn || (() => Date.now());
       this.state = 'idle';
       this.stateEnteredAt = this.nowFn();
+      this.hoverAnimStartAt = this.stateEnteredAt - 10000;
       this.stateUntil = 0; // 0 = indefinite
       this.isHovered = false;
       this.isComposing = false;
@@ -46,8 +47,12 @@
     }
 
     onHoverEnter() {
+      const wasHovered = this.isHovered;
       this.isHovered = true;
       if (this.state === 'idle') {
+        if (!wasHovered) {
+          this.hoverAnimStartAt = this.nowFn();
+        }
         this._setState('hover');
       }
     }
@@ -159,13 +164,14 @@
         isBlinking = true;
       }
 
-      // Gentle vertical bobbing float (in logical pixels)
-      const elapsed = now - this.stateEnteredAt;
+      // Smooth vertical bobbing float (suppressed during active hover jump burst)
+      const elapsed = Math.max(0, now - this.stateEnteredAt);
+      const hoverElapsedMs = Math.max(0, now - this.hoverAnimStartAt);
       let floatOffsetY = 0;
-      if (this.state === 'idle' || this.state === 'hover') {
-        floatOffsetY = Math.round(Math.sin(now / 380) * 1.1);
+      if (this.state === 'idle' || (this.state === 'hover' && hoverElapsedMs >= 620)) {
+        floatOffsetY = Math.sin(now / 380) * 1.1;
       } else if (this.state === 'celebrate') {
-        floatOffsetY = Math.round(-Math.abs(Math.sin(elapsed / 160)) * 2);
+        floatOffsetY = -Math.abs(Math.sin(elapsed / 160)) * 2.2;
       } else if (this.state === 'walking') {
         floatOffsetY = (this.frameTick % 2) === 0 ? 0 : -1;
       }
@@ -173,6 +179,8 @@
       return {
         state: this.state,
         frame: this.frameTick,
+        stateElapsedMs: elapsed,
+        hoverElapsedMs,
         isBlinking,
         headOffsetY: floatOffsetY,
         shadowScale: 1 - (floatOffsetY * -0.06),

@@ -7,16 +7,16 @@
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   // CSS logical stage dimensions.
-  // Inside this stage, the 105x144 reference coordinate rig is drawn at MODEL_SCALE (0.83)
-  // so idle visual width matches ~87 CSS px (~108 px on 125% Windows DPI scaling),
-  // matching Feedback.mp4's reference mascot while leaving safe headroom for waves/jumps/sparks.
-  const STAGE_W = 130;
-  const STAGE_H = 148;
+  // Inside this stage, the 105x144 reference coordinate rig is drawn at MODEL_SCALE (0.78)
+  // so idle visual width matches ~82 CSS px (~102 px on 125% Windows DPI scaling),
+  // staying sleek and unobtrusive in screen corners while leaving room for waves/jumps/sparks.
+  const STAGE_W = 112;
+  const STAGE_H = 136;
   const REF_W = 105;
   const REF_H = 144;
-  const MODEL_SCALE = 0.94;
+  const MODEL_SCALE = 0.78;
   const MODEL_OFFSET_X = (STAGE_W - REF_W * MODEL_SCALE) / 2;
-  const MODEL_OFFSET_Y = 8;
+  const MODEL_OFFSET_Y = 15;
 
   // Closed multi-lobe cloud silhouette in 105x144 reference coordinates,
   // matched directly to the 2px boundary trace of Animations/picture_of_pet.png.
@@ -64,12 +64,27 @@
     r: 10.6
   };
 
+  function clamp01(v) {
+    return v < 0 ? 0 : v > 1 ? 1 : v;
+  }
+
+  function lerp(a, b, t) {
+    return a + (b - a) * clamp01(t);
+  }
+
+  function smoothstep(t) {
+    const x = clamp01(t);
+    return x * x * (3 - 2 * x);
+  }
+
   /**
    * Computes smoothly interpolated anatomical pose parameters for the current state + frame.
    */
   function solvePose({
     state = 'idle',
     frame = 0,
+    stateElapsedMs = 0,
+    hoverElapsedMs = 1000,
     isBlinking = false,
     headOffsetY = 0,
     facing = 1
@@ -81,6 +96,10 @@
 
     let bodyShiftX = 0;
     let bodyShiftY = headOffsetY * 2.2;
+    let bodyTiltRad = 0;
+    let bodyScaleX = 1.0;
+    let bodyScaleY = 1.0;
+    let shadowScaleMult = 1.0;
     let headShiftX = 0;
     let headShiftY = 0;
     let headTiltRad = 0;
@@ -105,28 +124,85 @@
         eyeMode = isBlinking ? 'blink' : 'wink';
         break;
 
-      case 'hover':
+      case 'hover': {
         eyeMode = isBlinking ? 'blink' : 'wink';
-        headTiltRad = -0.04;
-        visorShiftX = -1.2;
-        showForegroundArms = true;
-        leftArm = {
-          sx: 29.0,
-          sy: 86.5,
-          angle: phase2 === 0 ? 1.85 : 2.15,
-          bend: 0.72,
-          len: 1.05,
-          raiseFront: true
-        };
-        rightArm = {
-          sx: 77.2,
-          sy: 87.0,
-          angle: -0.42,
-          bend: 0.9,
-          len: 1.0,
-          raiseFront: false
-        };
+        const t = Math.max(0, hoverElapsedMs);
+
+        if (t < 200) {
+          // Phase 1: Anticipation crouch onto ground shadow (0..200ms)
+          const p = smoothstep(t / 150);
+          bodyShiftY = lerp(0, 7.5, p);
+          bodyScaleX = lerp(1.0, 1.055, p);
+          bodyScaleY = lerp(1.0, 0.93, p);
+          shadowScaleMult = lerp(1.0, 0.88, p);
+          visorShiftX = lerp(0, 1.2, p);
+          visorShiftY = lerp(0, 1.4, p);
+          leftArm = { sx: 29.8, sy: 85.5, angle: lerp(0.24, 0.30, p), bend: 1.0, len: lerp(0.96, 0.92, p), raiseFront: false };
+          rightArm = { sx: 76.8, sy: 85.5, angle: lerp(-0.22, -0.28, p), bend: 1.0, len: lerp(0.96, 0.92, p), raiseFront: false };
+          leftLeg = { hx: lerp(40.6, 38.8, p), hy: 110.8, angle: lerp(0, 0.36, p), lift: lerp(0, -1.6, p), scaleY: lerp(1.0, 0.78, p) };
+          rightLeg = { hx: lerp(65.2, 67.2, p), hy: 110.8, angle: lerp(0, -0.36, p), lift: lerp(0, -1.6, p), scaleY: lerp(1.0, 0.78, p) };
+        } else if (t < 470) {
+          // Phase 2: Joyful "Hi!" hop with both arms up, body tilt, and mid-air leg kick (200..470ms)
+          const u = clamp01((t - 200) / 270);
+          const jump = Math.sin(u * Math.PI);
+          const crouchOut = 1 - smoothstep(u / 0.25);
+          const armLift = Math.pow(jump, 0.82);
+
+          bodyShiftY = 7.5 * crouchOut - 16.0 * jump;
+          bodyTiltRad = -0.095 * jump;
+          bodyScaleX = 1 + 0.055 * crouchOut - 0.04 * jump;
+          bodyScaleY = 1 - 0.07 * crouchOut + 0.045 * jump;
+          shadowScaleMult = 1 - 0.12 * crouchOut - 0.36 * jump;
+          visorShiftX = -1.8 * jump;
+          visorShiftY = -1.2 * jump;
+
+          const raiseArms = armLift > 0.25;
+          showForegroundArms = raiseArms;
+          leftArm = {
+            sx: lerp(29.8, 28.6, armLift),
+            sy: lerp(85.5, 84.5, armLift),
+            angle: lerp(0.30, 2.28, armLift),
+            bend: lerp(1.0, 0.70, armLift),
+            len: lerp(0.94, 1.06, armLift),
+            raiseFront: raiseArms
+          };
+          rightArm = {
+            sx: lerp(76.8, 77.8, armLift),
+            sy: lerp(85.5, 84.8, armLift),
+            angle: lerp(-0.28, -1.92, armLift),
+            bend: lerp(1.0, 0.74, armLift),
+            len: lerp(0.94, 1.03, armLift),
+            raiseFront: raiseArms
+          };
+          leftLeg = {
+            hx: lerp(40.6, 38.8, crouchOut),
+            hy: 110.8,
+            angle: 0.36 * crouchOut - 0.34 * jump,
+            lift: -1.6 * crouchOut - 3.6 * jump,
+            scaleY: 1 - 0.22 * crouchOut - 0.16 * jump
+          };
+          rightLeg = {
+            hx: lerp(65.2, 67.2, crouchOut),
+            hy: 110.8,
+            angle: -0.36 * crouchOut - 0.38 * jump,
+            lift: -1.6 * crouchOut - 1.8 * jump,
+            scaleY: 1 - 0.22 * crouchOut - 0.10 * jump
+          };
+        } else if (t < 600) {
+          // Phase 3: Soft landing cushion -> calm held hover (470..600ms)
+          const u = clamp01((t - 470) / 130);
+          const bounce = Math.sin(u * Math.PI);
+          bodyShiftY = 2.4 * bounce;
+          bodyScaleX = 1 + 0.03 * bounce;
+          bodyScaleY = 1 - 0.035 * bounce;
+          shadowScaleMult = 1 - 0.06 * bounce;
+          leftArm = { sx: 29.8, sy: 85.5, angle: 0.24 + 0.08 * bounce, bend: 1.02, len: 0.96, raiseFront: false };
+          rightArm = { sx: 76.8, sy: 85.5, angle: -0.22 - 0.08 * bounce, bend: 1.0, len: 0.96, raiseFront: false };
+          leftLeg = { hx: 40.6, hy: 110.8, angle: 0.06 * bounce, lift: 0, scaleY: 1 - 0.06 * bounce };
+          rightLeg = { hx: 65.2, hy: 110.8, angle: -0.06 * bounce, lift: 0, scaleY: 1 - 0.06 * bounce };
+        }
         break;
+      }
 
       case 'poke':
         eyeMode = 'poke';
@@ -250,6 +326,11 @@
     const visorCx = VISOR_BASE.cx + visorShiftX;
     const visorCy = VISOR_BASE.cy + visorShiftY;
 
+    const shadowFactor =
+      state === 'hover'
+        ? shadowScaleMult
+        : Math.max(0.75, 1 - Math.abs(bodyShiftY) * 0.025);
+
     return {
       stageW: STAGE_W,
       stageH: STAGE_H,
@@ -260,6 +341,9 @@
       frame: f,
       bodyShiftX,
       bodyShiftY,
+      bodyTiltRad,
+      bodyScaleX,
+      bodyScaleY,
       head: {
         start: HEAD_START,
         curves: HEAD_CURVES,
@@ -289,8 +373,8 @@
       shadow: {
         cx: 53.5 + bodyShiftX,
         cy: 138.0,
-        rx: 15.2 * Math.max(0.75, 1 - Math.abs(bodyShiftY) * 0.025),
-        ry: 4.1 * Math.max(0.75, 1 - Math.abs(bodyShiftY) * 0.025)
+        rx: 15.2 * shadowFactor,
+        ry: 4.1 * shadowFactor
       }
     };
   }
