@@ -93,7 +93,7 @@ npm.cmd run build:exe
 
 ---
 
-python "C:\Users\jovan\Documents\Codex-Chat-Stream\register.py"
+python "Documents\Codex-Chat-Stream\register.py"
 
 > [!WARNING]
 > This application is **not approved or signed by Microsoft**; to run `ChatyPet.exe`, Windows Defender **Smart App Control** must be turned **off**.
