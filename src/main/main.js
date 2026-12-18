@@ -10,6 +10,9 @@ const {
   nativeImage
 } = require('electron');
 const { MockTransport } = require('./transport/mockTransport');
+const { WsTransport } = require('./transport/wsTransport');
+const { ConfigStore } = require('./configStore');
+const { createSettingsWindowController } = require('./settingsWindow');
 const { clampWindowToMascotBounds } = require('./windowBounds');
 
 const WINDOW_W = 376;
@@ -22,9 +25,39 @@ const MASCOT_INSET = {
   bottom: 110
 };
 
+function parseProfileArg(argv = process.argv, env = process.env) {
+  let raw = '';
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg.startsWith('--profile=')) {
+      raw = arg.slice('--profile='.length);
+      break;
+    }
+    if (arg === '--profile' && argv[i + 1] && !argv[i + 1].startsWith('--')) {
+      raw = argv[i + 1];
+      break;
+    }
+  }
+  if (!raw && env.CHATYPET_PROFILE) {
+    raw = env.CHATYPET_PROFILE;
+  }
+  const clean = String(raw || '').trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32);
+  return clean || null;
+}
+
+const profileName = parseProfileArg();
+const baseUserDataDir = path.join(app.getPath('appData'), 'ChatyPet');
+app.setPath(
+  'userData',
+  profileName ? path.join(baseUserDataDir, 'profiles', profileName) : baseUserDataDir
+);
+
 let mainWindow = null;
 let tray = null;
+let configStore = null;
+let settingsController = null;
 let transport = null;
+let transportMode = 'ws';
 let dragState = null;
 let dragTimer = null;
 let isAlwaysOnTop = true;
@@ -43,36 +76,200 @@ function getDefaultPosition() {
   );
 }
 
+function getActiveStatus() {
+  const cfg = configStore ? configStore.getPublicSettings() : { peerDisplayName: 'Friend', myDisplayName: 'You', mode: 'mock' };
+  if (transportMode === 'mock' || !(transport instanceof WsTransport)) {
+    return {
+      mode: 'mock',
+      state: 'offline-preview',
+      connected: false,
+      peerOnline: false,
+      peerName: cfg.peerDisplayName || 'Friend',
+      myName: cfg.myDisplayName || 'You',
+      error: null,
+      lastSeenSeq: cfg.lastSeenSeq || 0
+    };
+  }
+  return transport.getStatus();
+}
+
+function formatStatusLabel(status) {
+  const prefix = profileName ? `[${profileName}] ` : '';
+  if (status.mode === 'mock') {
+    return `${prefix}Offline Preview (Mock)`;
+  }
+  switch (status.state) {
+    case 'connected':
+      return `${prefix}Connected (${status.peerName} ${status.peerOnline ? 'Online' : 'Offline'})`;
+    case 'connecting':
+      return `${prefix}Connecting to server...`;
+    case 'reconnecting':
+      return `${prefix}Reconnecting...`;
+    case 'auth_error':
+      return `${prefix}Auth Error — Check Settings`;
+    case 'unconfigured':
+      return `${prefix}Not Configured — Open Settings`;
+    default:
+      return `${prefix}Disconnected`;
+  }
+}
+
+function syncTrayStatus() {
+  if (!tray) return;
+  const label = formatStatusLabel(getActiveStatus());
+  tray.setToolTip(`ChatyPet — ${label}`);
+}
+
+function notifyRendererStatus() {
+  syncTrayStatus();
+  refreshTrayMenu();
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('chat:connection-status', getActiveStatus());
+  }
+}
+
+function attachTransportEvents(activeTransport) {
+  activeTransport.on('message', (msg) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('chat:incoming', msg);
+    }
+  });
+
+  activeTransport.on('typing', (payload) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('chat:friend-typing', payload);
+    }
+  });
+
+  activeTransport.on('delivered', (payload) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('chat:delivered', payload);
+    }
+  });
+
+  activeTransport.on('status', () => {
+    notifyRendererStatus();
+  });
+
+  activeTransport.on('syncCursor', ({ lastSeenSeq }) => {
+    if (configStore && Number.isInteger(lastSeenSeq)) {
+      configStore.setLastSeenSeq(lastSeenSeq);
+    }
+  });
+}
+
+function initializeTransport() {
+  if (transport) {
+    transport.removeAllListeners();
+    transport.disconnect();
+    transport = null;
+  }
+
+  const cfg = configStore.getTransportConfig();
+  transportMode = cfg.mode === 'mock' ? 'mock' : 'ws';
+
+  if (transportMode === 'mock') {
+    transport = new MockTransport({ autoDemoReply: false });
+  } else {
+    transport = new WsTransport({
+      serverUrl: cfg.serverUrl,
+      authToken: cfg.authToken,
+      myDisplayName: cfg.myDisplayName,
+      peerDisplayName: cfg.peerDisplayName,
+      lastSeenSeq: cfg.lastSeenSeq,
+      deviceId: cfg.deviceId
+    });
+  }
+
+  attachTransportEvents(transport);
+  transport.connect();
+  if (cfg.tokenDecryptFailed && transportMode === 'ws' && !cfg.authToken) {
+    transport._emitStatus(
+      'unconfigured',
+      'Saved token could not be decrypted (for example, an un-flushed profile before graceful quit). Re-enter your token in Server Settings.'
+    );
+  }
+  notifyRendererStatus();
+}
+
 function buildContextMenuTemplate() {
-  return [
+  const status = getActiveStatus();
+  const isMock = status.mode === 'mock';
+
+  const items = [
     {
-      label: 'Simulate Friend Reply',
+      label: `Status: ${formatStatusLabel(status)}`,
+      enabled: false
+    },
+    {
+      label: 'Server Settings...',
       click: () => {
-        const samples = [
-          'Hey! Ready whenever you are.',
-          'Just pushed the latest commit 🚀',
-          'Want to hop on a quick test?'
-        ];
-        const pick = samples[Math.floor(Math.random() * samples.length)];
-        transport.simulateReply(pick);
+        if (settingsController) settingsController.open();
       }
-    },
-    {
-      label: 'Simulate Friend Typing (2s)',
+    }
+  ];
+
+  if (!isMock) {
+    items.push({
+      label: 'Reconnect Now',
       click: () => {
-        transport.simulateFriendTyping(true);
-        setTimeout(() => transport.simulateFriendTyping(false), 2000);
+        if (transport && typeof transport.reconnectNow === 'function') {
+          transport.reconnectNow();
+        }
       }
-    },
-    {
-      label: 'Auto-Demo Reply on Send',
-      type: 'checkbox',
-      checked: transport.autoDemoReply,
-      click: (item) => {
-        transport.setAutoDemoReply(item.checked);
-        refreshTrayMenu();
+    });
+  }
+
+  items.push({
+    label: 'Offline Preview Mode (Mock)',
+    type: 'checkbox',
+    checked: isMock,
+    click: async (item) => {
+      if (!configStore) return;
+      await configStore.updateSettings({ mode: item.checked ? 'mock' : 'ws' });
+      initializeTransport();
+    }
+  });
+
+  if (isMock && transport instanceof MockTransport) {
+    items.push(
+      { type: 'separator' },
+      {
+        label: 'Simulate Friend Reply',
+        click: () => {
+          const samples = [
+            'Hey! Ready whenever you are.',
+            'Just pushed the latest commit 🚀',
+            'Want to hop on a quick test?'
+          ];
+          const pick = samples[Math.floor(Math.random() * samples.length)];
+          transport.simulateReply(pick);
+        }
+      },
+      {
+        label: 'Simulate Friend Typing (2s)',
+        click: () => {
+          transport.simulateFriendTyping(true);
+          setTimeout(() => {
+            if (transport instanceof MockTransport) {
+              transport.simulateFriendTyping(false);
+            }
+          }, 2000);
+        }
+      },
+      {
+        label: 'Auto-Demo Reply on Send',
+        type: 'checkbox',
+        checked: transport.autoDemoReply,
+        click: (item) => {
+          transport.setAutoDemoReply(item.checked);
+          refreshTrayMenu();
+        }
       }
-    },
+    );
+  }
+
+  items.push(
     { type: 'separator' },
     {
       label: 'Always on Top',
@@ -113,7 +310,9 @@ function buildContextMenuTemplate() {
       label: 'Quit ChatyPet.exe',
       click: () => app.quit()
     }
-  ];
+  );
+
+  return items;
 }
 
 function refreshTrayMenu() {
@@ -152,6 +351,9 @@ function createWindow() {
 
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mainWindow.webContents.on('will-navigate', (event) => event.preventDefault());
+  mainWindow.webContents.on('did-finish-load', () => {
+    notifyRendererStatus();
+  });
 
   mainWindow.setAlwaysOnTop(true, 'screen-saver');
   mainWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
@@ -192,7 +394,7 @@ function createTray() {
   const trayPath = path.join(__dirname, '..', '..', 'assets', 'tray.png');
   const image = nativeImage.createFromPath(trayPath);
   tray = new Tray(image);
-  tray.setToolTip('ChatyPet (UI Preview)');
+  syncTrayStatus();
   refreshTrayMenu();
 
   tray.on('click', () => {
@@ -298,14 +500,39 @@ function wireIpc() {
     return { moved };
   });
 
-  ipcMain.handle('chat:send', (event, text) => {
+  ipcMain.handle('chat:send', (event, text, clientMsgId) => {
     if (!isTrustedRenderer(event)) return { ok: false, error: 'Untrusted renderer.' };
-    return transport.sendMessage(text);
+    if (!transport) return { ok: false, error: 'Transport not initialized.', retryable: false };
+    return transport.sendMessage(text, clientMsgId);
   });
 
   ipcMain.on('chat:typing', (event, isTyping) => {
     if (!isTrustedRenderer(event)) return;
-    transport.sendTyping(isTyping);
+    if (transport) transport.sendTyping(isTyping);
+  });
+
+  ipcMain.on('chat:ack', (event, seq) => {
+    if (!isTrustedRenderer(event)) return;
+    if (transport && typeof transport.sendAck === 'function') {
+      transport.sendAck(seq);
+    }
+  });
+
+  ipcMain.handle('chat:status', (event) => {
+    if (!isTrustedRenderer(event)) return null;
+    return getActiveStatus();
+  });
+
+  ipcMain.on('window:open-settings', (event) => {
+    if (!isTrustedRenderer(event)) return;
+    if (settingsController) settingsController.open();
+  });
+
+  ipcMain.on('transport:reconnect', (event) => {
+    if (!isTrustedRenderer(event)) return;
+    if (transport && typeof transport.reconnectNow === 'function') {
+      transport.reconnectNow();
+    }
   });
 
   ipcMain.on('window:context-menu', (event) => {
@@ -316,7 +543,7 @@ function wireIpc() {
   });
 }
 
-const gotSingleLock = app.requestSingleInstanceLock();
+const gotSingleLock = profileName ? true : app.requestSingleInstanceLock();
 if (!gotSingleLock) {
   app.quit();
 } else {
@@ -327,29 +554,30 @@ if (!gotSingleLock) {
     }
   });
 
-  app.whenReady().then(() => {
-    transport = new MockTransport({ autoDemoReply: false });
-    transport.connect();
-
-    transport.on('message', (msg) => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('chat:incoming', msg);
-      }
+  app.whenReady().then(async () => {
+    configStore = new ConfigStore({
+      userDataDir: app.getPath('userData'),
+      profileName: profileName || 'default'
     });
+    await configStore.init();
 
-    transport.on('typing', (payload) => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('chat:friend-typing', payload);
+    settingsController = createSettingsWindowController({
+      configStore,
+      getParentWindow: () => mainWindow,
+      onSettingsSaved: () => {
+        initializeTransport();
       }
     });
 
     wireIpc();
     createWindow();
     createTray();
+    initializeTransport();
   });
 
   app.on('before-quit', () => {
     stopDragLoop();
+    if (settingsController) settingsController.close();
     if (transport) transport.disconnect();
   });
 

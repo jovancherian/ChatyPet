@@ -9,28 +9,33 @@
   // Color system calibrated directly from Animations/picture_of_pet.png and reference frames.
   // Continuous vector fill/gradient stops + crisp dark outlines replace flat mosaic tiles.
   const PALETTE = {
-    // Deep ink contours & anatomical creases
+    // Deep ink contours & internal surface creases
     outline: '#070b22',
     outlineSoft: '#121c52',
     creaseDark: '#101846',
+    cloudCrestStroke: '#1a2d7c',
+    cloudSideStroke: '#0d174d',
 
-    // Cloud head volumetric shading & top rim lighting
-    cloudRimBright: '#8cb5f8',
-    cloudTopLight: '#719efa',
-    cloudMid: '#5a84f6',
-    cloudLowerMid: '#466ee8',
-    cloudDeepShadow: '#2a46b8',
-    cloudChinShadow: '#1d3291',
-    cloudInnerLobeHighlight: 'rgba(155, 194, 255, 0.34)',
+    // Cloud head satin 3D volumetric shading, crests & recessed valleys
+    cloudCrestSpec: '#8eb5fb',
+    cloudLobeLight: '#7ca6fb',
+    cloudRimBright: '#88affc',
+    cloudTopLight: '#719dfa',
+    cloudMid: '#5882f6',
+    cloudLowerMid: '#4166e3',
+    cloudDeepShadow: '#233ba8',
+    cloudChinShadow: '#172a82',
+    cloudInnerLobeHighlight: 'rgba(142, 184, 255, 0.32)',
+    cloudValleyShadow: 'rgba(22, 38, 128, 0.44)',
 
     // Rounded visor bezel & dark glass screen
-    visorBezel: '#0a0f2b',
+    visorBezel: '#090d28',
     visorOuterGlow: '#3d63e6',
-    visorBottomRim: '#547ef2',
-    visorTop: '#1d2658',
-    visorMid: '#222d68',
-    visorBottom: '#1b2352',
-    visorGlassSheen: 'rgba(116, 155, 255, 0.09)',
+    visorBottomRim: '#6c98fc',
+    visorTop: '#1c2556',
+    visorMid: '#212b64',
+    visorBottom: '#19214f',
+    visorGlassSheen: 'rgba(116, 155, 255, 0.08)',
 
     // Phosphor cyan visor eyes & glow
     eyeCyan: '#8ffcff',
@@ -38,24 +43,25 @@
     eyeGlow: 'rgba(105, 232, 255, 0.45)',
 
     // Torso, neck shadow & chest "> -" emblem
-    neckShadow: '#122063',
-    torsoTopLight: '#6893fc',
-    torsoMid: '#4f79f4',
-    torsoEdgeShadow: '#2d4ac2',
-    torsoBottomDark: '#233b9e',
+    neckShadow: '#0d174d',
+    torsoTopLight: '#6b96fb',
+    torsoMid: '#4e78f3',
+    torsoEdgeShadow: '#2640b2',
+    torsoBottomDark: '#1c2f8f',
     chestGlyph: '#eff7ff',
-    chestGlyphGlow: 'rgba(139, 182, 255, 0.55)',
+    chestGlyphGlow: 'rgba(139, 182, 255, 0.52)',
 
     // Curved mitten arms
-    armHighlight: '#749dfb',
+    armHighlight: '#6e98fa',
     armMid: '#4d76f0',
-    armShadow: '#2945b2',
+    armShadow: '#243ca6',
 
-    // Rounded legs & glossy toe gleam
-    legTopShadow: '#2d49ba',
+    // Rounded legs, hip creases & smooth matte-soft shin highlight
+    hipCreaseDark: '#0b1236',
+    legTopShadow: '#233ba3',
     legMid: '#4c77f0',
-    legToeHighlight: '#7ea9fd',
-    legToeGlint: '#9cc1ff',
+    legToeHighlight: '#6b96fb',
+    legToeGlint: '#7ea8fd',
     legSoleDark: '#1b2f88',
 
     // Compact oval drop shadow beneath feet (visible on both light and dark wallpapers)

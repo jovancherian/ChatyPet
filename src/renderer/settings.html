@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="color-scheme" content="dark" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self';"
+  />
+  <title>ChatyPet Server Settings</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      accent-color: #2575fc;
+      --bg: #14161b;
+      --surface: rgba(255, 255, 255, 0.04);
+      --surface-focus: rgba(255, 255, 255, 0.07);
+      --border: rgba(255, 255, 255, 0.13);
+      --border-strong: rgba(255, 255, 255, 0.24);
+      --accent: #2575fc;
+      --accent-hover: #3b88ff;
+      --text: #f3f5f9;
+      --muted: rgba(243, 245, 249, 0.62);
+      --danger: #f87171;
+      --danger-bg: rgba(239, 68, 68, 0.12);
+      --warn: #fcd34d;
+      --warn-bg: rgba(245, 158, 11, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .container {
+      display: flex;
+      flex-direction: column;
+      min-height: 100%;
+      padding: 16px 18px 14px;
+      gap: 12px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .header h1 {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .profile-badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(115, 157, 249, 0.16);
+      border: 1px solid rgba(115, 157, 249, 0.35);
+      color: #a8c7ff;
+    }
+
+    .banner {
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      line-height: 1.35;
+      border: 1px solid transparent;
+    }
+
+    .banner.warn {
+      background: var(--warn-bg);
+      border-color: rgba(245, 158, 11, 0.38);
+      color: var(--warn);
+    }
+
+    .banner.error {
+      background: var(--danger-bg);
+      border-color: rgba(239, 68, 68, 0.42);
+      color: #fecaca;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    form {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 11px;
+    }
+
+    fieldset {
+      border: none;
+    }
+
+    legend,
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #dbe3f0;
+      margin-bottom: 4px;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .mode-grid > *,
+    .two-col > * {
+      min-width: 0;
+    }
+
+    .mode-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      font-size: 12.5px;
+      transition: border-color 120ms ease, background 120ms ease;
+    }
+
+    .mode-option:has(input:checked) {
+      background: rgba(37, 117, 252, 0.16);
+      border-color: rgba(37, 117, 252, 0.65);
+    }
+
+    .mode-option:has(input:focus-visible) {
+      outline: 2px solid #8ab0fd;
+      outline-offset: 2px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .hint {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    input[type='url'],
+    input[type='password'],
+    input[type='text'] {
+      width: 100%;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      transition: border-color 120ms ease, background 120ms ease;
+    }
+
+    .input-wrap input {
+      padding-right: 54px;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: var(--surface-focus);
+    }
+
+    input:focus-visible {
+      outline: 2px solid rgba(138, 176, 253, 0.55);
+      outline-offset: 1px;
+    }
+
+    input[aria-invalid='true'],
+    input:user-invalid {
+      border-color: var(--danger);
+      background: rgba(239, 68, 68, 0.08);
+    }
+
+    input::placeholder {
+      color: rgba(243, 245, 249, 0.42);
+    }
+
+    .toggle-btn {
+      position: absolute;
+      right: 6px;
+      border: none;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 7px;
+      cursor: pointer;
+    }
+
+    .toggle-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+      color: #ffffff;
+    }
+
+    .toggle-btn:focus-visible {
+      outline: 2px solid #8ab0fd;
+      outline-offset: 1px;
+    }
+
+    .token-row-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 4px;
+      min-height: 16px;
+    }
+
+    .inline-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .field-error {
+      margin-top: 3px;
+      font-size: 11px;
+      color: var(--danger);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .actions {
+      margin-top: auto;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .btn {
+      height: 34px;
+      padding: 0 16px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 120ms ease, border-color 120ms ease, opacity 120ms ease;
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid #8ab0fd;
+      outline-offset: 2px;
+    }
+
+    .btn.secondary {
+      background: var(--surface);
+      border-color: var(--border);
+      color: #dbe3f0;
+    }
+
+    .btn.secondary:hover {
+      background: rgba(255, 255, 255, 0.10);
+      border-color: var(--border-strong);
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+
+    .visually-hidden {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="header">
+      <h1>Server Settings</h1>
+      <span id="profile-badge" class="profile-badge">Profile: default</span>
+    </div>
+
+    <div id="encryption-warn" class="banner warn hidden" role="status">
+      OS credential encryption is unavailable; new auth tokens cannot be stored safely. Switch to Offline Preview or check Windows DPAPI availability.
+    </div>
+
+    <div id="form-error-banner" class="banner error hidden" role="status" aria-live="polite"></div>
+
+    <form id="settings-form" novalidate>
+      <fieldset>
+        <legend>Connection Mode</legend>
+        <div class="mode-grid">
+          <label class="mode-option" for="mode-ws">
+            <input type="radio" id="mode-ws" name="mode" value="ws" checked />
+            <span>WebSocket Server</span>
+          </label>
+          <label class="mode-option" for="mode-mock">
+            <input type="radio" id="mode-mock" name="mode" value="mock" />
+            <span>Offline Preview</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <div class="field">
+        <label class="field-label" for="server-url">Server URL</label>
+        <span id="server-url-hint" class="hint">Use wss://host.tailnet.ts.net/ws (or ws://127.0.0.1:3847/ws for local dev)</span>
+        <input
+          type="url"
+          id="server-url"
+          name="serverUrl"
+          placeholder="wss://host.tailnet.ts.net/ws"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          aria-describedby="server-url-hint"
+          aria-invalid="false"
+          data-error="server-url-error"
+        />
+        <span id="server-url-error" class="field-error hidden"></span>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="auth-token">Auth Token</label>
+        <span id="auth-token-hint" class="hint">Stored encrypted via OS credential store; never shown after saving.</span>
+        <div class="input-wrap">
+          <input
+            type="password"
+            id="auth-token"
+            name="authToken"
+            placeholder="Paste bearer token"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+            aria-describedby="auth-token-hint"
+            aria-invalid="false"
+            data-error="auth-token-error"
+          />
+          <button
+            type="button"
+            id="toggle-token-btn"
+            class="toggle-btn"
+            aria-pressed="false"
+            aria-label="Show entered token"
+          >Show</button>
+        </div>
+        <div class="token-row-footer">
+          <span id="auth-token-error" class="field-error hidden"></span>
+          <label id="clear-token-row" class="inline-check hidden" for="clear-token">
+            <input type="checkbox" id="clear-token" name="clearToken" />
+            <span>Clear saved token</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="field">
+          <label class="field-label" for="my-display-name">Your Display Name</label>
+          <input
+            type="text"
+            id="my-display-name"
+            name="myDisplayName"
+            maxlength="64"
+            placeholder="You"
+            autocomplete="name"
+            aria-invalid="false"
+          />
+        </div>
+        <div class="field">
+          <label class="field-label" for="peer-display-name">Friend Display Name</label>
+          <input
+            type="text"
+            id="peer-display-name"
+            name="peerDisplayName"
+            maxlength="64"
+            placeholder="Friend"
+            autocomplete="off"
+            aria-invalid="false"
+          />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="cancel-btn" class="btn secondary">Cancel</button>
+        <button type="submit" id="save-btn" class="btn primary">Save Settings</button>
+      </div>
+    </form>
+  </main>
+
+  <script src="./settings.js"></script>
+</body>
+</html>

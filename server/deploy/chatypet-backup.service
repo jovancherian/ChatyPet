@@ -1,0 +1,15 @@
+[Unit]
+Description=ChatyPet SQLite Online Backup
+After=chatypet-server.service
+
+[Service]
+Type=oneshot
+User=chatypet
+Group=chatypet
+EnvironmentFile=/etc/chatypet/chatypet.env
+ExecStart=/bin/bash /opt/chatypet/server/deploy/backup-db.sh
+ReadWritePaths=/var/backups/chatypet
+ReadOnlyPaths=/opt/chatypet/server /etc/chatypet /var/lib/chatypet
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=chatypet-backup

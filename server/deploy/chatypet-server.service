@@ -1,0 +1,32 @@
+[Unit]
+Description=ChatyPet Self-Hosted WebSocket + SQLite Relay Server
+Documentation=file:///opt/chatypet/server/deploy/RUNBOOK.md
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=chatypet
+Group=chatypet
+WorkingDirectory=/opt/chatypet/server
+EnvironmentFile=/etc/chatypet/chatypet.env
+ExecStart=/usr/bin/node /opt/chatypet/server/src/index.js
+Restart=always
+RestartSec=3
+TimeoutStopSec=15
+
+# Security & filesystem hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/chatypet
+ReadOnlyPaths=/opt/chatypet/server /etc/chatypet
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=chatypet-server
+
+[Install]
+WantedBy=multi-user.target

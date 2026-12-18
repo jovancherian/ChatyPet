@@ -91,25 +91,24 @@ function buildTorsoPoly() {
   const cx = t.x + t.w / 2;
   const right = t.x + t.w;
   const bottom = t.y + t.h;
-  const pts = [[t.x + 8, t.y + 3]];
-  pts.push(...sampleQuad([t.x + 8, t.y + 3], [cx, t.y - 1], [right - 8, t.y + 3]));
-  pts.push(...sampleCubic([right - 8, t.y + 3], [right + 2, t.y + 9], [right + 3, bottom - 10], [right - 6, bottom - 2]));
-  pts.push(...sampleQuad([right - 6, bottom - 2], [right - 11, bottom + 1], [cx + 6, bottom - 2]));
-  pts.push(...sampleQuad([cx + 6, bottom - 2], [cx, bottom - 4], [cx - 6, bottom - 2]));
-  pts.push(...sampleQuad([cx - 6, bottom - 2], [t.x + 11, bottom + 1], [t.x + 6, bottom - 2]));
-  pts.push(...sampleCubic([t.x + 6, bottom - 2], [t.x - 3, bottom - 10], [t.x - 2, t.y + 9], [t.x + 8, t.y + 3]));
+  const pts = [[t.x + 6.5, t.y + 3.0]];
+  pts.push(...sampleQuad([t.x + 6.5, t.y + 3.0], [cx, t.y - 0.8], [right - 6.0, t.y + 3.0]));
+  pts.push(...sampleCubic([right - 6.0, t.y + 3.0], [right + 1.8, t.y + 9.5], [right + 1.5, bottom - 8.5], [right - 4.8, bottom - 2.6]));
+  pts.push(...sampleCubic([right - 4.8, bottom - 2.6], [right - 10.5, bottom + 1.4], [cx + 2.2, bottom + 1.0], [cx - 3.6, bottom - 0.8]));
+  pts.push(...sampleQuad([cx - 3.6, bottom - 0.8], [t.x + 10.5, bottom - 2.4], [t.x + 3.8, bottom - 2.0]));
+  pts.push(...sampleCubic([t.x + 3.8, bottom - 2.0], [t.x - 1.2, bottom - 7.5], [t.x - 0.8, t.y + 9.5], [t.x + 6.5, t.y + 3.0]));
   return pts;
 }
 
 function buildTransformedArmPoly(sx, sy, angle, side) {
   const dir = side === 'left' ? -1 : 1;
-  const L = 22.0 * 0.96;
-  const bow = 7.4 * (side === 'left' ? 1.02 : 1.0);
-  const raw = [[dir * -3.0, 2.0]];
-  raw.push(...sampleQuad([dir * -3.0, 2.0], [0, -4.5], [dir * 3.6, 1.5]));
-  raw.push(...sampleCubic([dir * 3.6, 1.5], [dir * bow * 0.92, L * 0.25], [dir * bow * 1.16, L * 0.65], [dir * bow * 0.35, L * 0.94]));
-  raw.push(...sampleCubic([dir * bow * 0.35, L * 0.94], [dir * bow * 0.04, L * 1.06], [dir * -bow * 0.38, L * 1.00], [dir * -bow * 0.42, L * 0.72]));
-  raw.push(...sampleCubic([dir * -bow * 0.42, L * 0.72], [dir * -bow * 0.42, L * 0.42], [dir * -bow * 0.35, L * 0.22], [dir * -3.0, 2.0]));
+  const L = 22.8 * 1.08;
+  const bow = 8.4 * (side === 'left' ? 1.04 : 1.02);
+  const raw = [[dir * -2.6, 1.4]];
+  raw.push(...sampleQuad([dir * -2.6, 1.4], [dir * 0.4, -2.0], [dir * 3.4, 1.2]));
+  raw.push(...sampleCubic([dir * 3.4, 1.2], [dir * bow * 0.82, L * 0.24], [dir * bow * 1.18, L * 0.62], [dir * bow * 0.62, L * 0.90]));
+  raw.push(...sampleCubic([dir * bow * 0.62, L * 0.90], [dir * bow * 0.28, L * 1.05], [dir * -bow * 0.34, L * 1.03], [dir * -bow * 0.46, L * 0.80]));
+  raw.push(...sampleCubic([dir * -bow * 0.46, L * 0.80], [dir * -bow * 0.38, L * 0.62], [dir * -bow * 0.42, L * 0.30], [dir * -2.6, 1.4]));
   const ca = Math.cos(angle);
   const sa = Math.sin(angle);
   return raw.map(([px, py]) => [sx + px * ca - py * sa, sy + px * sa + py * ca]);
@@ -117,15 +116,17 @@ function buildTransformedArmPoly(sx, sy, angle, side) {
 
 function buildLegPoly(hx, hy, side) {
   const dir = side === 'left' ? -1 : 1;
-  const raw = [[-7.2, -1.5], [7.2, -1.5]];
+  const raw = [];
   if (dir < 0) {
-    raw.push(...sampleCubic([7.2, -1.5], [7.6, 5.5], [7.2, 11.2], [4.4, 12.6]));
-    raw.push(...sampleQuad([4.4, 12.6], [-0.5, 13.8], [-5.2, 12.4]));
-    raw.push(...sampleCubic([-5.2, 12.4], [-8.2, 10.6], [-8.5, 4.0], [-7.2, -1.5]));
+    raw.push([-6.8, -2.6], [5.6, -2.2]);
+    raw.push(...sampleCubic([5.6, -2.2], [7.4, 3.2], [7.6, 9.2], [4.4, 12.2]));
+    raw.push(...sampleQuad([4.4, 12.2], [0.2, 13.2], [-4.4, 12.1]));
+    raw.push(...sampleCubic([-4.4, 12.1], [-7.2, 9.6], [-7.6, 3.2], [-6.8, -2.6]));
   } else {
-    raw.push(...sampleCubic([7.2, -1.5], [8.5, 4.0], [8.2, 10.6], [5.2, 12.4]));
-    raw.push(...sampleQuad([5.2, 12.4], [0.5, 13.8], [-4.4, 12.6]));
-    raw.push(...sampleCubic([-4.4, 12.6], [-7.2, 11.2], [-7.6, 5.5], [-7.2, -1.5]));
+    raw.push([-5.8, -2.4], [6.6, -2.6]);
+    raw.push(...sampleCubic([6.6, -2.6], [7.6, 3.2], [7.2, 9.6], [4.4, 12.1]));
+    raw.push(...sampleQuad([4.4, 12.1], [-0.2, 13.2], [-4.6, 12.2]));
+    raw.push(...sampleCubic([-4.6, 12.2], [-7.6, 9.2], [-7.4, 3.2], [-5.8, -2.4]));
   }
   return raw.map(([px, py]) => [hx + px, hy + py]);
 }
@@ -204,10 +205,10 @@ function renderSpritePngBuffer(size) {
   const rgba = Buffer.alloc(size * size * 4, 0);
   const headPoly = buildHeadPoly();
   const torsoPoly = buildTorsoPoly();
-  const leftArmPoly = buildTransformedArmPoly(29.8, 85.5, 0.24, 'left');
-  const rightArmPoly = buildTransformedArmPoly(76.8, 85.5, -0.22, 'right');
-  const leftLegPoly = buildLegPoly(40.6, 110.8, 'left');
-  const rightLegPoly = buildLegPoly(65.2, 110.8, 'right');
+  const leftArmPoly = buildTransformedArmPoly(27.6, 85.2, 0.24, 'left');
+  const rightArmPoly = buildTransformedArmPoly(78.6, 85.2, -0.18, 'right');
+  const leftLegPoly = buildLegPoly(39.5, 109.2, 'left');
+  const rightLegPoly = buildLegPoly(63.4, 109.5, 'right');
 
   const vx = VISOR_BASE.cx - VISOR_BASE.w / 2;
   const vy = VISOR_BASE.cy - VISOR_BASE.h / 2;
@@ -244,9 +245,9 @@ function renderSpritePngBuffer(size) {
     [72.0, 58.3, 77.6, 56.6]
   ];
   const chestSegs = [
-    [49.5, 93.8, 54.8, 97.6],
-    [54.8, 97.6, 49.5, 101.4],
-    [61.5, 98.0, 68.2, 98.0]
+    [49.2, 91.6, 54.4, 95.4],
+    [54.4, 95.4, 49.2, 99.2],
+    [61.2, 95.8, 67.8, 95.8]
   ];
 
   for (let py = 0; py < size; py++) {
@@ -255,37 +256,57 @@ function renderSpritePngBuffer(size) {
       const rx = (px + 0.5 - ox) / scale;
       let col = [0, 0, 0, 0];
 
-      // 1) Lower body + legs + torso silhouette
-      const dLegL = polySignedDist(rx, ry, leftLegPoly);
-      const dLegR = polySignedDist(rx, ry, rightLegPoly);
+      // 1) Far left arm (behind torso wall)
+      const dLeftArm = polySignedDist(rx, ry, leftArmPoly);
+      if (dLeftArm < aa + 1.5) {
+        const armOut = clamp((1.5 - dLeftArm) / aa + 0.5, 0, 1);
+        col = alphaOver(col, colOutline, armOut);
+        if (dLeftArm < aa) {
+          const armFill = clamp(-dLeftArm / aa + 0.5, 0, 1);
+          const armShade = lerpColor(colTorsoLight, colTorsoDark, clamp((ry - 86) / 28, 0, 0.85));
+          col = alphaOver(col, armShade, armFill);
+        }
+      }
+
+      // 2) Lob-like legs first so torso + curved hip crease separate clearly above thighs
+      const dLeg = Math.min(polySignedDist(rx, ry, leftLegPoly), polySignedDist(rx, ry, rightLegPoly));
+      if (dLeg < aa + 1.5) {
+        const legOut = clamp((1.5 - dLeg) / aa + 0.5, 0, 1);
+        col = alphaOver(col, colOutline, legOut);
+        if (dLeg < aa) {
+          const legFill = clamp(-dLeg / aa + 0.5, 0, 1);
+          let legShade = lerpColor(colTorsoDark, colLegToe, clamp((ry - 108) / 11, 0, 1));
+          if (ry < 112) {
+            legShade = lerpColor(colOutline, legShade, clamp((ry - 107) / 5, 0, 1));
+          }
+          col = alphaOver(col, legShade, legFill);
+        }
+      }
+
+      // 3) Torso belly layered over top of thighs with curved hip outline crease
       const dTorso = polySignedDist(rx, ry, torsoPoly);
-      const dBody = Math.min(dLegL, dLegR, dTorso);
-
-      if (dBody < aa + 1.65) {
-        const outCov = clamp((1.65 - dBody) / aa + 0.5, 0, 1);
+      if (dTorso < aa + 1.5) {
+        const outCov = clamp((1.5 - dTorso) / aa + 0.5, 0, 1);
         col = alphaOver(col, colOutline, outCov);
-
-        if (dBody < aa) {
-          const fillCov = clamp(-dBody / aa + 0.5, 0, 1);
-          let bodyShade = lerpColor(colTorsoLight, colTorsoMid, clamp(Math.hypot(rx - 55, ry - 96) / 24, 0, 1));
+        if (dTorso < aa) {
+          const fillCov = clamp(-dTorso / aa + 0.5, 0, 1);
+          let bodyShade = lerpColor(colTorsoLight, colTorsoMid, clamp(Math.hypot(rx - 55, ry - 94) / 23, 0, 1));
           const sideT = clamp((Math.abs(rx - 53.5) - 10) / 14, 0, 1);
           bodyShade = lerpColor(bodyShade, colTorsoDark, sideT * 0.48);
-          if (ry > 113) {
-            bodyShade = lerpColor(bodyShade, colLegToe, clamp((ry - 113) / 9, 0, 1));
-          } else if (ry < 88) {
+          if (ry < 88) {
             bodyShade = lerpColor(colOutline, bodyShade, clamp((ry - 81) / 7, 0, 1));
           }
           col = alphaOver(col, bodyShade, fillCov);
         }
       }
 
-      // 2) Curved arms
-      const dArm = Math.min(polySignedDist(rx, ry, leftArmPoly), polySignedDist(rx, ry, rightArmPoly));
-      if (dArm < aa + 1.55) {
-        const armOut = clamp((1.55 - dArm) / aa + 0.5, 0, 1);
+      // 4) Foreground right arm with curved chest seam
+      const dRightArm = polySignedDist(rx, ry, rightArmPoly);
+      if (dRightArm < aa + 1.5) {
+        const armOut = clamp((1.5 - dRightArm) / aa + 0.5, 0, 1);
         col = alphaOver(col, colOutline, armOut);
-        if (dArm < aa) {
-          const armFill = clamp(-dArm / aa + 0.5, 0, 1);
+        if (dRightArm < aa) {
+          const armFill = clamp(-dRightArm / aa + 0.5, 0, 1);
           const armShade = lerpColor(colTorsoLight, colTorsoDark, clamp((ry - 86) / 28, 0, 0.85));
           col = alphaOver(col, armShade, armFill);
         }

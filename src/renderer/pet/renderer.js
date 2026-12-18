@@ -36,66 +36,79 @@
     const right = t.x + t.w;
     const bottom = t.y + t.h;
     ctx.beginPath();
-    ctx.moveTo(t.x + 8, t.y + 3);
-    ctx.quadraticCurveTo(cx, t.y - 1, right - 8, t.y + 3);
-    ctx.bezierCurveTo(right + 2, t.y + 9, right + 3, bottom - 10, right - 6, bottom - 2);
-    ctx.quadraticCurveTo(right - 11, bottom + 1, cx + 6, bottom - 2);
-    ctx.quadraticCurveTo(cx, bottom - 4, cx - 6, bottom - 2);
-    ctx.quadraticCurveTo(t.x + 11, bottom + 1, t.x + 6, bottom - 2);
-    ctx.bezierCurveTo(t.x - 3, bottom - 10, t.x - 2, t.y + 9, t.x + 8, t.y + 3);
+    ctx.moveTo(t.x + 6.0, t.y + 2.8);
+    ctx.quadraticCurveTo(cx, t.y - 0.8, right - 5.5, t.y + 2.8);
+    // Right chest curving cleanly down into the rounded 3/4 belly pouch
+    ctx.bezierCurveTo(right + 1.4, t.y + 9.0, right + 1.2, bottom - 7.0, right - 4.2, bottom - 2.4);
+    // Single smooth belly-over-thigh crease on right half meeting center groin dip
+    ctx.bezierCurveTo(right - 10.0, bottom + 1.4, cx + 1.8, bottom + 1.5, cx - 3.6, bottom - 0.4);
+    // Clean single curved hip separation fold arcing smoothly over left thigh
+    ctx.quadraticCurveTo(t.x + 8.5, bottom - 2.4, t.x + 2.6, bottom - 1.6);
+    // Left flank rising smoothly back under neck
+    ctx.bezierCurveTo(t.x - 1.0, bottom - 6.5, t.x - 0.8, t.y + 9.0, t.x + 6.0, t.y + 2.8);
     ctx.closePath();
   }
 
   function traceArmPath(ctx, side, bend = 1.0, len = 1.0) {
     const dir = side === 'left' ? -1 : 1;
-    const L = 22.0 * len;
-    const bow = 7.4 * bend;
+    const L = 23.6 * len;
+    const bow = 8.9 * bend;
     ctx.beginPath();
-    // Rounded shoulder cap so waving/poking arms never show an exposed armpit corner
-    ctx.moveTo(dir * -3.0, 2.0);
-    ctx.quadraticCurveTo(0, -4.5, dir * 3.6, 1.5);
+    // Slender upper shoulder under chin, flaring gently into a plump mitten/paw lobe
+    ctx.moveTo(dir * -2.2, 1.0);
+    ctx.quadraticCurveTo(dir * 0.6, -1.6, dir * 3.4, 1.0);
+    // Outer forearm swelling cleanly toward rounded hand/paw curve
     ctx.bezierCurveTo(
-      dir * (bow * 0.92),
-      L * 0.25,
-      dir * (bow * 1.16),
-      L * 0.65,
-      dir * (bow * 0.35),
-      L * 0.94
+      dir * (bow * 0.78),
+      L * 0.24,
+      dir * (bow * 1.18),
+      L * 0.64,
+      dir * (bow * 0.56),
+      L * 0.92
     );
+    // Broad rounded paw bottom curving cleanly inward to subtle inner-thumb contour
     ctx.bezierCurveTo(
-      dir * (bow * 0.04),
+      dir * (bow * 0.16),
       L * 1.06,
-      dir * (-bow * 0.38),
-      L * 1.00,
-      dir * (-bow * 0.42),
-      L * 0.72
+      dir * (-bow * 0.52),
+      L * 1.04,
+      dir * (-bow * 0.58),
+      L * 0.78
     );
+    // Smooth wrist tuck up chest-facing inner edge
     ctx.bezierCurveTo(
-      dir * (-bow * 0.42),
-      L * 0.42,
-      dir * (-bow * 0.35),
-      L * 0.22,
-      dir * -3.0,
-      2.0
+      dir * (-bow * 0.44),
+      L * 0.58,
+      dir * (-bow * 0.36),
+      L * 0.28,
+      dir * -2.2,
+      1.0
     );
     ctx.closePath();
   }
 
   function traceLegPath(ctx, side) {
     const dir = side === 'left' ? -1 : 1;
-    // Pivot (0,0) is center of hip join; leg extends down ~13.2 ref units
+    // Pivot (0,0) sits under torso hip fold; extends ~13.8 ref units to a contoured lob-like paw sole
     ctx.beginPath();
-    ctx.moveTo(-7.2, -1.5);
-    ctx.lineTo(7.2, -1.5);
     if (dir < 0) {
-      // Inner right side of left leg runs nearly straight; outer left gently curves inward to boot
-      ctx.bezierCurveTo(7.6, 5.5, 7.2, 11.2, 4.4, 12.6);
-      ctx.quadraticCurveTo(-0.5, 13.8, -5.2, 12.4);
-      ctx.bezierCurveTo(-8.2, 10.6, -8.5, 4.0, -7.2, -1.5);
+      ctx.moveTo(-6.4, -2.2);
+      ctx.lineTo(5.6, -1.4);
+      // Inner calf subtle lobe belly -> smoothly tucked bottom inner foot corner
+      ctx.bezierCurveTo(7.4, 3.8, 7.6, 9.8, 4.2, 12.8);
+      // Cushioned softly rounded sole
+      ctx.quadraticCurveTo(-0.2, 14.0, -4.4, 12.7);
+      // Outer thigh contour -> rounded heel corner
+      ctx.bezierCurveTo(-6.8, 10.2, -7.2, 3.8, -6.4, -2.2);
     } else {
-      ctx.bezierCurveTo(8.5, 4.0, 8.2, 10.6, 5.2, 12.4);
-      ctx.quadraticCurveTo(0.5, 13.8, -4.4, 12.6);
-      ctx.bezierCurveTo(-7.2, 11.2, -7.6, 5.5, -7.2, -1.5);
+      ctx.moveTo(-5.8, -1.6);
+      ctx.lineTo(6.2, -2.2);
+      // Outer thigh contour -> rounded heel corner
+      ctx.bezierCurveTo(7.2, 3.8, 6.8, 10.2, 4.4, 12.7);
+      // Cushioned softly rounded sole
+      ctx.quadraticCurveTo(0.2, 14.0, -4.2, 12.8);
+      // Inner calf subtle lobe curve ascending behind right belly crease
+      ctx.bezierCurveTo(-7.6, 9.8, -7.4, 3.8, -5.8, -1.6);
     }
     ctx.closePath();
   }
@@ -110,7 +123,7 @@
 
     if (mode === 'outline') {
       ctx.strokeStyle = palette.outline;
-      ctx.lineWidth = 3.3;
+      ctx.lineWidth = 3.0;
       ctx.lineJoin = 'round';
       ctx.stroke();
       ctx.restore();
@@ -120,30 +133,31 @@
     ctx.save();
     ctx.clip();
 
-    // Vertical hip-to-boot fill + bright glossy toe gleam near lower outer tip
-    const baseGrad = ctx.createLinearGradient(0, -1, 0, 13.5);
+    // Vertical hip-to-sole volumetric fill with smooth shin gradient (matte-soft, not neon)
+    const baseGrad = ctx.createLinearGradient(0, -2.5, 0, 14.0);
     baseGrad.addColorStop(0.0, palette.legTopShadow);
-    baseGrad.addColorStop(0.32, palette.legMid);
-    baseGrad.addColorStop(0.75, palette.legToeHighlight);
+    baseGrad.addColorStop(0.30, palette.legMid);
+    baseGrad.addColorStop(0.76, palette.legToeHighlight);
     baseGrad.addColorStop(1.0, palette.legSoleDark);
     ctx.fillStyle = baseGrad;
-    ctx.fillRect(-10, -3, 20, 18);
+    ctx.fillRect(-10, -4, 20, 20);
 
-    // Toe specular highlight spot seen in reference picture_of_pet.png
-    const gleamX = side === 'left' ? -1.4 : 1.4;
-    const toeGrad = ctx.createRadialGradient(gleamX, 8.6, 0.6, gleamX, 8.6, 6.2);
-    toeGrad.addColorStop(0.0, '#b0ceff');
-    toeGrad.addColorStop(0.45, palette.legToeHighlight);
-    toeGrad.addColorStop(1.0, 'rgba(76, 119, 240, 0)');
-    ctx.fillStyle = toeGrad;
-    ctx.fillRect(-9, 3, 18, 11);
+    // Subtle vertical shin-to-lobe sheen along center-front leg
+    const gleamX = side === 'left' ? 0.6 : 0.4;
+    const shinGrad = ctx.createRadialGradient(gleamX, 7.2, 0.8, gleamX, 7.2, 7.2);
+    shinGrad.addColorStop(0.0, 'rgba(126, 168, 253, 0.62)');
+    shinGrad.addColorStop(0.55, 'rgba(107, 150, 251, 0.25)');
+    shinGrad.addColorStop(1.0, 'rgba(76, 119, 240, 0)');
+    ctx.fillStyle = shinGrad;
+    ctx.fillRect(-9, 1, 18, 12.5);
 
-    // Subtle upper thigh cast shadow under torso overhang
-    const hipShade = ctx.createLinearGradient(0, -1, 0, 5);
-    hipShade.addColorStop(0, 'rgba(16, 26, 82, 0.52)');
-    hipShade.addColorStop(1, 'rgba(16, 26, 82, 0)');
+    // Crisp cast shadow right beneath curved hip fold
+    const hipShade = ctx.createLinearGradient(0, -2.5, 0, 4.2);
+    hipShade.addColorStop(0.0, 'rgba(11, 18, 54, 0.78)');
+    hipShade.addColorStop(0.55, 'rgba(18, 30, 90, 0.28)');
+    hipShade.addColorStop(1.0, 'rgba(18, 30, 90, 0)');
     ctx.fillStyle = hipShade;
-    ctx.fillRect(-9, -2, 18, 7);
+    ctx.fillRect(-9, -3, 18, 7.5);
 
     ctx.restore();
     ctx.restore();
@@ -159,7 +173,7 @@
 
     if (withOutline) {
       ctx.strokeStyle = palette.outline;
-      ctx.lineWidth = 3.2;
+      ctx.lineWidth = 3.0;
       ctx.lineJoin = 'round';
       ctx.stroke();
     }
@@ -167,21 +181,40 @@
     ctx.save();
     ctx.clip();
 
-    const grad = ctx.createLinearGradient(dir * 9, 2, -dir * 4, 21);
+    const grad = ctx.createLinearGradient(dir * 8, 2, -dir * 4.5, 22);
     grad.addColorStop(0.0, palette.armHighlight);
-    grad.addColorStop(0.42, palette.armMid);
+    grad.addColorStop(0.46, palette.armMid);
     grad.addColorStop(1.0, palette.armShadow);
     ctx.fillStyle = grad;
-    ctx.fillRect(-16, -4, 32, 30);
+    ctx.fillRect(-16, -4, 32, 32);
 
-    // Outer shoulder-to-elbow curved highlight streak
-    ctx.strokeStyle = 'rgba(154, 194, 255, 0.55)';
-    ctx.lineWidth = 2.0;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(dir * 2.5, 2.5);
-    ctx.quadraticCurveTo(dir * 7.2 * arm.bend, 11.0 * arm.len, dir * 3.8 * arm.bend, 18.0 * arm.len);
-    ctx.stroke();
+    // Broad soft satin highlight across outer forearm (velvety plush feel, no marble hotspot)
+    const pawGlow = ctx.createRadialGradient(
+      dir * 3.0 * arm.bend,
+      11.5 * arm.len,
+      2.0,
+      dir * 2.2 * arm.bend,
+      12.4 * arm.len,
+      13.5
+    );
+    pawGlow.addColorStop(0.0, 'rgba(146, 188, 255, 0.34)');
+    pawGlow.addColorStop(0.55, 'rgba(116, 157, 251, 0.14)');
+    pawGlow.addColorStop(1.0, 'rgba(75, 116, 239, 0)');
+    ctx.fillStyle = pawGlow;
+    ctx.fillRect(-16, -2, 32, 30);
+
+    // Rich dark inner-wrist & lower-paw rim shadow along chest seam
+    const seamShade = ctx.createLinearGradient(-dir * 5.0, 0, dir * 2.2, 0);
+    seamShade.addColorStop(0.0, 'rgba(9, 14, 43, 0.58)');
+    seamShade.addColorStop(1.0, 'rgba(9, 14, 43, 0)');
+    ctx.fillStyle = seamShade;
+    ctx.fillRect(-14, 0, 28, 26);
+
+    const tipShade = ctx.createLinearGradient(0, 17 * arm.len, 0, 25 * arm.len);
+    tipShade.addColorStop(0.0, 'rgba(13, 23, 77, 0)');
+    tipShade.addColorStop(1.0, 'rgba(13, 23, 77, 0.48)');
+    ctx.fillStyle = tipShade;
+    ctx.fillRect(-14, 14, 28, 16);
 
     ctx.restore();
     ctx.restore();
@@ -190,64 +223,82 @@
   function drawTorso(ctx, palette, pose) {
     const t = pose.torso;
     const cx = t.x + t.w / 2;
+    const right = t.x + t.w;
+    const bottom = t.y + t.h;
 
-    // 1) Legs outline + Torso outline merged seamlessly (no black cut line across thigh tops!)
+    // 1) Render contoured lob-like legs completely first so belly overhang & creases layer cleanly in front
     drawLeg(ctx, palette, pose.leftLeg, 'left', 'outline');
     drawLeg(ctx, palette, pose.rightLeg, 'right', 'outline');
+    drawLeg(ctx, palette, pose.leftLeg, 'left', 'fill');
+    drawLeg(ctx, palette, pose.rightLeg, 'right', 'fill');
 
+    // 2) Torso outline (forms the single clean continuous belly/hip crease above both legs)
     ctx.save();
     traceTorsoPath(ctx, t);
     ctx.strokeStyle = palette.outline;
-    ctx.lineWidth = 3.2;
+    ctx.lineWidth = 2.8;
     ctx.lineJoin = 'round';
     ctx.stroke();
     ctx.restore();
 
-    // 2) Leg fills
-    drawLeg(ctx, palette, pose.leftLeg, 'left', 'fill');
-    drawLeg(ctx, palette, pose.rightLeg, 'right', 'fill');
-
-    // 3) Torso shaded volumetric fill
+    // 3) Torso volumetric shading & lower belly pouch rim light
     ctx.save();
     traceTorsoPath(ctx, t);
     ctx.clip();
 
-    const bodyGrad = ctx.createRadialGradient(cx + 3, t.y + 15, 3, cx, t.y + 16, 28);
+    const bodyGrad = ctx.createRadialGradient(cx + 3.5, t.y + 12.5, 2.5, cx, t.y + 14.5, 25.5);
     bodyGrad.addColorStop(0.0, palette.torsoTopLight);
-    bodyGrad.addColorStop(0.58, palette.torsoMid);
-    bodyGrad.addColorStop(1.0, palette.torsoEdgeShadow);
+    bodyGrad.addColorStop(0.52, palette.torsoMid);
+    bodyGrad.addColorStop(0.84, palette.torsoEdgeShadow);
+    bodyGrad.addColorStop(1.0, palette.torsoBottomDark);
     ctx.fillStyle = bodyGrad;
     ctx.fillRect(t.x - 4, t.y - 3, t.w + 8, t.h + 8);
 
-    // Lower belly shading
-    const lowerShade = ctx.createLinearGradient(0, t.y + t.h - 10, 0, t.y + t.h + 2);
-    lowerShade.addColorStop(0, 'rgba(35, 59, 158, 0)');
-    lowerShade.addColorStop(1, 'rgba(35, 59, 158, 0.52)');
+    // Sculpted side-wall depth darkening left & right torso flanks next to arms
+    const sideVignette = ctx.createLinearGradient(t.x, 0, right, 0);
+    sideVignette.addColorStop(0.0, 'rgba(13, 23, 77, 0.52)');
+    sideVignette.addColorStop(0.22, 'rgba(13, 23, 77, 0)');
+    sideVignette.addColorStop(0.78, 'rgba(13, 23, 77, 0)');
+    sideVignette.addColorStop(1.0, 'rgba(13, 23, 77, 0.44)');
+    ctx.fillStyle = sideVignette;
+    ctx.fillRect(t.x - 2, t.y - 2, t.w + 4, t.h + 6);
+
+    // Soft lower-belly highlight just above hip separation creases
+    const bellyGlow = ctx.createRadialGradient(cx + 2, bottom - 5.2, 2.0, cx + 1, bottom - 5.8, 15.0);
+    bellyGlow.addColorStop(0.0, 'rgba(126, 172, 255, 0.28)');
+    bellyGlow.addColorStop(1.0, 'rgba(76, 118, 242, 0)');
+    ctx.fillStyle = bellyGlow;
+    ctx.fillRect(t.x, bottom - 15, t.w, 16);
+
+    // Subtle dark crease gradient along bottom lap edge
+    const lowerShade = ctx.createLinearGradient(0, bottom - 6, 0, bottom + 2);
+    lowerShade.addColorStop(0, 'rgba(13, 23, 77, 0)');
+    lowerShade.addColorStop(1, 'rgba(13, 23, 77, 0.58)');
     ctx.fillStyle = lowerShade;
-    ctx.fillRect(t.x - 4, t.y + t.h - 10, t.w + 8, 12);
+    ctx.fillRect(t.x - 4, bottom - 6, t.w + 8, 9);
 
     // Deep curved neck cast shadow right under head chin
-    const neckGrad = ctx.createLinearGradient(0, t.y - 1, 0, t.y + 10);
+    const neckGrad = ctx.createLinearGradient(0, t.y - 1, 0, t.y + 9.5);
     neckGrad.addColorStop(0.0, palette.neckShadow);
-    neckGrad.addColorStop(0.55, 'rgba(18, 32, 99, 0.45)');
-    neckGrad.addColorStop(1.0, 'rgba(18, 32, 99, 0)');
+    neckGrad.addColorStop(0.50, 'rgba(13, 23, 77, 0.52)');
+    neckGrad.addColorStop(1.0, 'rgba(13, 23, 77, 0)');
     ctx.fillStyle = neckGrad;
-    ctx.fillRect(t.x - 2, t.y - 2, t.w + 4, 12);
+    ctx.fillRect(t.x - 2, t.y - 2, t.w + 4, 11);
 
     ctx.restore();
 
-    // 4) Crisp groin notch ink curve separating left and right leg
+    // 4) Single subtle inner-crease accent along the right 3/4 belly-over-thigh curve
     ctx.save();
-    ctx.strokeStyle = palette.outline;
-    ctx.lineWidth = 1.65;
+    ctx.strokeStyle = palette.hipCreaseDark || palette.outline;
     ctx.lineCap = 'round';
+    ctx.lineWidth = 1.35;
     ctx.beginPath();
-    ctx.moveTo(cx - 5.2, t.y + t.h - 1.8);
-    ctx.quadraticCurveTo(cx, t.y + t.h - 4.0, cx + 5.2, t.y + t.h - 1.8);
+    ctx.moveTo(cx - 3.6, bottom - 0.4);
+    ctx.bezierCurveTo(cx + 1.8, bottom + 1.5, right - 10.0, bottom + 1.4, right - 4.2, bottom - 2.4);
     ctx.stroke();
     ctx.restore();
 
-    // 5) Crisp chest "> -" emblem (calibrated to reference picture_of_pet.png)
+    // 5) Crisp chest "> -" emblem (centered cleanly on chest)
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -256,12 +307,12 @@
       ctx.lineWidth = width;
       ctx.beginPath();
       // ">" chevron
-      ctx.moveTo(49.5, 93.8);
-      ctx.lineTo(54.8, 97.6);
-      ctx.lineTo(49.5, 101.4);
+      ctx.moveTo(49.2, 91.6);
+      ctx.lineTo(54.4, 95.4);
+      ctx.lineTo(49.2, 99.2);
       // "-" horizontal dash
-      ctx.moveTo(61.5, 98.0);
-      ctx.lineTo(68.2, 98.0);
+      ctx.moveTo(61.2, 95.8);
+      ctx.lineTo(67.8, 95.8);
       ctx.stroke();
     };
     drawGlyph(palette.chestGlyphGlow, 3.2);
@@ -269,8 +320,51 @@
     ctx.restore();
   }
 
+  function paintCloudLobeVolumes(ctx, h) {
+    const puffs = h.puffHighlights || [];
+    for (let i = 0; i < puffs.length; i++) {
+      const p = puffs[i];
+      const g = ctx.createRadialGradient(p.cx, p.cy, 1.2, p.cx, p.cy + 1.5, p.rx);
+      g.addColorStop(0.0, p.inner);
+      g.addColorStop(0.52, p.mid);
+      g.addColorStop(1.0, 'rgba(82, 124, 245, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(p.cx - p.rx, p.cy - p.rx, p.rx * 2, p.rx * 2 + 2);
+    }
+
+    const valleys = h.valleyShadows || [];
+    for (let i = 0; i < valleys.length; i++) {
+      const s = valleys[i];
+      const g = ctx.createRadialGradient(s.cx, s.cy, 0.8, s.cx, s.cy, s.rx);
+      g.addColorStop(0.0, s.color);
+      g.addColorStop(1.0, 'rgba(24, 42, 138, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(s.cx - s.rx, s.cy - s.rx, s.rx * 2, s.rx * 2);
+    }
+  }
+
+  function strokeCloudCreases(ctx, h) {
+    const creases = h.creaseStrokes || [];
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (let i = 0; i < creases.length; i++) {
+      const c = creases[i];
+      const g = ctx.createLinearGradient(c.start[0], c.start[1], c.end[0], c.end[1]);
+      g.addColorStop(0.0, `rgba(11, 20, 68, ${c.alpha})`);
+      g.addColorStop(0.55, `rgba(24, 42, 138, ${(c.alpha * 0.48).toFixed(2)})`);
+      g.addColorStop(1.0, 'rgba(38, 64, 178, 0)');
+      ctx.strokeStyle = g;
+      ctx.lineWidth = c.width;
+      ctx.beginPath();
+      ctx.moveTo(c.start[0], c.start[1]);
+      ctx.bezierCurveTo(c.cp1[0], c.cp1[1], c.cp2[0], c.cp2[1], c.end[0], c.end[1]);
+      ctx.stroke();
+    }
+  }
+
   function drawHeadAndVisor(ctx, palette, pose) {
     const h = pose.head;
+    const v = pose.visor;
     const pivotX = 52.5;
     const pivotY = 54.0;
 
@@ -279,30 +373,26 @@
     ctx.rotate(h.tiltRad);
     ctx.translate(-pivotX, -pivotY);
 
-    // 1) Cloud interior gradient & rim highlights clipped cleanly
+    // 1) Cloud interior multi-lobe 3D volumes, recessed valleys & internal creases clipped cleanly
     ctx.save();
     traceCloudPath(ctx, h.start, h.curves);
     ctx.clip();
 
-    const cloudGrad = ctx.createRadialGradient(48, 28, 8, 52, 52, 62);
+    const cloudGrad = ctx.createRadialGradient(48, 30, 8, 52, 52, 60);
     cloudGrad.addColorStop(0.0, palette.cloudTopLight);
-    cloudGrad.addColorStop(0.55, palette.cloudMid);
-    cloudGrad.addColorStop(0.86, palette.cloudLowerMid);
+    cloudGrad.addColorStop(0.48, palette.cloudMid);
+    cloudGrad.addColorStop(0.82, palette.cloudLowerMid);
     cloudGrad.addColorStop(1.0, palette.cloudDeepShadow);
     ctx.fillStyle = cloudGrad;
     ctx.fillRect(-4, -4, 115, 96);
 
-    // Top luminous crest halo & feathered rim glow across upper scalloped lobes (zero stroke ends)
-    const crestGrad = ctx.createLinearGradient(0, 0, 0, 26);
-    crestGrad.addColorStop(0.0, 'rgba(164, 206, 255, 0.58)');
-    crestGrad.addColorStop(0.45, 'rgba(130, 178, 255, 0.20)');
-    crestGrad.addColorStop(1.0, 'rgba(113, 158, 250, 0)');
-    ctx.fillStyle = crestGrad;
-    ctx.fillRect(-2, -2, 110, 30);
+    // Sculpted per-lobe 3D pillow highlights & recessed valley shadows
+    paintCloudLobeVolumes(ctx, h);
 
-    const rimAlphaGrad = ctx.createLinearGradient(0, 1, 0, 22);
-    rimAlphaGrad.addColorStop(0.0, 'rgba(154, 198, 255, 0.52)');
-    rimAlphaGrad.addColorStop(1.0, 'rgba(130, 174, 252, 0.08)');
+    // Soft feathered satin crest rim catchlight hugging upper domes (never sharp white tube)
+    const rimAlphaGrad = ctx.createLinearGradient(0, 0, 0, 28);
+    rimAlphaGrad.addColorStop(0.0, 'rgba(154, 196, 255, 0.40)');
+    rimAlphaGrad.addColorStop(1.0, 'rgba(122, 168, 252, 0.06)');
     ctx.lineCap = 'round';
     for (let i = 0; i < h.rimStrokes.length; i++) {
       const r = h.rimStrokes[i];
@@ -314,41 +404,42 @@
       ctx.stroke();
     }
 
-    // Subtle soft highlight puff on upper-left cheek lobe
-    const cheekGlow = ctx.createRadialGradient(18, 36, 1, 20, 40, 18);
-    cheekGlow.addColorStop(0.0, palette.cloudInnerLobeHighlight);
-    cheekGlow.addColorStop(1.0, 'rgba(155, 194, 255, 0)');
-    ctx.fillStyle = cheekGlow;
-    ctx.fillRect(0, 18, 42, 42);
+    // Gentle recessed visor pocket shadow & chin underside curvature shade
+    ctx.save();
+    traceRoundedRect(ctx, v.x - 1.2, v.y - 1.2, v.w + 2.4, v.h + 2.4, v.r + 1.2);
+    ctx.strokeStyle = 'rgba(13, 23, 77, 0.28)';
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+    ctx.restore();
 
-    // Subtle chin underside curvature shade
-    const chinShade = ctx.createLinearGradient(0, 74, 0, 86);
-    chinShade.addColorStop(0, 'rgba(29, 50, 145, 0)');
-    chinShade.addColorStop(1, 'rgba(22, 38, 120, 0.58)');
+    const chinShade = ctx.createLinearGradient(0, 72, 0, 86);
+    chinShade.addColorStop(0, 'rgba(21, 39, 120, 0)');
+    chinShade.addColorStop(1, 'rgba(15, 28, 92, 0.58)');
     ctx.fillStyle = chinShade;
-    ctx.fillRect(6, 74, 94, 14);
+    ctx.fillRect(6, 72, 94, 15);
+
+    // Crisp feathered internal surface separation creases between cloud lobes
+    strokeCloudCreases(ctx, h);
 
     ctx.restore();
 
-    // 2) Soft top-to-bottom shaded cloud contour stroke (luminous sky blue on top rim, deep navy at bottom jaw)
+    // 2) Crisp depth-varied cloud contour outline (distinct dark-cobalt crest -> deep ink cheeks/chin)
     traceCloudPath(ctx, h.start, h.curves);
     const cloudOutlineGrad = ctx.createLinearGradient(0, 0, 0, 86);
-    cloudOutlineGrad.addColorStop(0.0, '#446be0');
-    cloudOutlineGrad.addColorStop(0.35, '#1e3282');
-    cloudOutlineGrad.addColorStop(0.75, '#0b1238');
+    cloudOutlineGrad.addColorStop(0.0, palette.cloudCrestStroke);
+    cloudOutlineGrad.addColorStop(0.32, palette.cloudSideStroke);
+    cloudOutlineGrad.addColorStop(0.72, palette.outline);
     cloudOutlineGrad.addColorStop(1.0, palette.outline);
     ctx.strokeStyle = cloudOutlineGrad;
-    ctx.lineWidth = 1.45;
+    ctx.lineWidth = 1.95;
     ctx.lineJoin = 'round';
     ctx.stroke();
 
-    // 3) Rounded visor bezel & dark navy display screen
-    const v = pose.visor;
-    // Soft blue bottom bounce highlight just beneath visor rim
+    // 3) Soft lower-chin bezel catchlight & rounded dark navy visor display screen
     ctx.save();
     traceRoundedRect(ctx, v.x + 1.5, v.y + 1.8, v.w - 3, v.h, v.r);
-    ctx.strokeStyle = 'rgba(116, 162, 255, 0.56)';
-    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = 'rgba(116, 162, 255, 0.48)';
+    ctx.lineWidth = 2.2;
     ctx.stroke();
     ctx.restore();
 
@@ -362,7 +453,7 @@
     ctx.fill();
 
     ctx.strokeStyle = palette.visorBezel;
-    ctx.lineWidth = 1.45;
+    ctx.lineWidth = 1.9;
     ctx.stroke();
     ctx.restore();
 
@@ -674,10 +765,11 @@
         ctx.translate(-pivotX, -pivotY);
       }
 
-      drawTorso(ctx, palette, pose);
-
+      // Layer both lowered arms behind torso contour so chest wall cleanly forms both shoulder seams without floating ovals
       if (!pose.leftArm.raiseFront) drawArm(ctx, palette, pose.leftArm, 'left', true);
       if (!pose.rightArm.raiseFront) drawArm(ctx, palette, pose.rightArm, 'right', true);
+
+      drawTorso(ctx, palette, pose);
 
       drawHeadAndVisor(ctx, palette, pose);
 
