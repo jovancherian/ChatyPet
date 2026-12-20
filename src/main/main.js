@@ -78,7 +78,7 @@ function getDefaultPosition() {
 
 function getActiveStatus() {
   const cfg = configStore ? configStore.getPublicSettings() : { peerDisplayName: 'Friend', myDisplayName: 'You', mode: 'mock' };
-  if (transportMode === 'mock' || !(transport instanceof WsTransport)) {
+  if (transportMode === 'mock') {
     return {
       mode: 'mock',
       state: 'offline-preview',
@@ -87,10 +87,29 @@ function getActiveStatus() {
       peerName: cfg.peerDisplayName || 'Friend',
       myName: cfg.myDisplayName || 'You',
       error: null,
+      tokenDecryptFailed: Boolean(cfg.tokenDecryptFailed),
       lastSeenSeq: cfg.lastSeenSeq || 0
     };
   }
-  return transport.getStatus();
+  if (!transport || !(transport instanceof WsTransport)) {
+    return {
+      mode: 'ws',
+      state: cfg.tokenDecryptFailed ? 'auth_error' : 'disconnected',
+      connected: false,
+      peerOnline: false,
+      peerName: cfg.peerDisplayName || 'Friend',
+      myName: cfg.myDisplayName || 'You',
+      error: cfg.tokenDecryptFailed
+        ? 'Saved token could not be decrypted. Re-enter your token in Server Settings.'
+        : null,
+      tokenDecryptFailed: Boolean(cfg.tokenDecryptFailed),
+      lastSeenSeq: cfg.lastSeenSeq || 0
+    };
+  }
+  return {
+    ...transport.getStatus(),
+    tokenDecryptFailed: Boolean(cfg.tokenDecryptFailed)
+  };
 }
 
 function formatStatusLabel(status) {
@@ -174,6 +193,7 @@ function initializeTransport() {
     transport = new WsTransport({
       serverUrl: cfg.serverUrl,
       authToken: cfg.authToken,
+      tokenDecryptFailed: cfg.tokenDecryptFailed,
       myDisplayName: cfg.myDisplayName,
       peerDisplayName: cfg.peerDisplayName,
       lastSeenSeq: cfg.lastSeenSeq,
@@ -183,12 +203,6 @@ function initializeTransport() {
 
   attachTransportEvents(transport);
   transport.connect();
-  if (cfg.tokenDecryptFailed && transportMode === 'ws' && !cfg.authToken) {
-    transport._emitStatus(
-      'unconfigured',
-      'Saved token could not be decrypted (for example, an un-flushed profile before graceful quit). Re-enter your token in Server Settings.'
-    );
-  }
   notifyRendererStatus();
 }
 
@@ -570,9 +584,9 @@ if (!gotSingleLock) {
     });
 
     wireIpc();
+    initializeTransport();
     createWindow();
     createTray();
-    initializeTransport();
   });
 
   app.on('before-quit', () => {

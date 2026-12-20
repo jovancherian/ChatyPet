@@ -31,6 +31,40 @@
     ctx.closePath();
   }
 
+  function traceVisorPath(ctx, v) {
+    const sk = v.skew || 0;
+    if (sk <= 0.01) {
+      traceRoundedRect(ctx, v.x, v.y, v.w, v.h, v.r);
+      return;
+    }
+    // Smooth 3D foreshortened visor for 3/4 left-down typing pose (no ctx.transform for fakeCtx safety).
+    // Right edge stays straight vertical while bottom-left curves inward with cheek contour.
+    const r = Math.min(v.r, v.w / 2, v.h / 2);
+    const left = v.x;
+    const right = v.x + v.w;
+    const top = v.y;
+    const bottom = v.y + v.h;
+    const blInset = 7.4 * sk;
+    const tlInset = 2.0 * sk;
+    ctx.beginPath();
+    ctx.moveTo(left + tlInset + r, top);
+    ctx.lineTo(right - r, top);
+    ctx.quadraticCurveTo(right, top, right, top + r);
+    ctx.lineTo(right, bottom - r);
+    ctx.quadraticCurveTo(right, bottom, right - r, bottom);
+    ctx.lineTo(left + blInset + r * 1.05, bottom);
+    ctx.bezierCurveTo(
+      left + blInset - 0.8 * sk,
+      bottom,
+      left - 0.6 * sk,
+      bottom - r * 0.55,
+      left + tlInset - 0.2 * sk,
+      top + r * 1.35
+    );
+    ctx.quadraticCurveTo(left + tlInset, top, left + tlInset + r, top);
+    ctx.closePath();
+  }
+
   function traceTorsoPath(ctx, t) {
     const cx = t.x + t.w / 2;
     const right = t.x + t.w;
@@ -87,9 +121,29 @@
     ctx.closePath();
   }
 
-  function traceLegPath(ctx, side) {
+  function traceLegPath(ctx, side, kneeBend = 0) {
     const dir = side === 'left' ? -1 : 1;
     // Pivot (0,0) sits under torso hip fold; extends ~13.8 ref units to a contoured lob-like paw sole
+    if (Math.abs(kneeBend) >= 0.02) {
+      // Plump, cushioned bent-knee bean/lob silhouette facing canonical +X (mirrored via flipX for left).
+      // Preserves full leg thickness (~10-12 ref units) from hip down to a broad rounded paw sole.
+      const k = clampVal(kneeBend, -0.5, 0.9);
+      const kneeOut = 3.2 * k;
+      const footBack = 2.6 * k;
+      const soleY = 14.0 - 0.8 * Math.abs(k);
+      ctx.beginPath();
+      ctx.moveTo(-6.2, -2.2);
+      ctx.lineTo(5.8, -1.8);
+      // Full plush front thigh curving gently outward into a broad rounded knee
+      ctx.bezierCurveTo(7.4 + kneeOut * 0.55, 2.8, 7.8 + kneeOut, 7.8, 5.2 + kneeOut * 0.35 - footBack * 0.2, 11.4);
+      // Broad cushioned rounded paw sole (never pinched!)
+      ctx.quadraticCurveTo(1.2 - footBack * 0.55, soleY + 1.1, -3.8 - footBack * 0.75, soleY - 0.1);
+      // Full plump heel rising cleanly behind calf back to torso hip crease
+      ctx.bezierCurveTo(-7.2 - footBack * 0.75, 11.2, -7.8 - footBack * 0.25, 5.0, -6.2, -2.2);
+      ctx.closePath();
+      return;
+    }
+
     ctx.beginPath();
     if (dir < 0) {
       ctx.moveTo(-6.4, -2.2);
@@ -113,13 +167,20 @@
     ctx.closePath();
   }
 
+  function clampVal(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
   function drawLeg(ctx, palette, leg, side, mode) {
+    const kneeBend = leg.kneeBend || 0;
+    const depthShade = leg.depthShade || 0;
+    const isBack = depthShade > 0.05;
     ctx.save();
     ctx.translate(leg.hx, leg.hy + leg.lift);
     ctx.rotate(leg.angle);
-    ctx.scale(1, leg.scaleY);
+    ctx.scale(leg.scaleX || 1, leg.scaleY || 1);
 
-    traceLegPath(ctx, side);
+    traceLegPath(ctx, side, kneeBend);
 
     if (mode === 'outline') {
       ctx.strokeStyle = palette.outline;
@@ -133,23 +194,36 @@
     ctx.save();
     ctx.clip();
 
-    // Vertical hip-to-sole volumetric fill with smooth shin gradient (matte-soft, not neon)
+    // Vertical hip-to-sole volumetric fill; trailing back leg uses darker cobalt occlusion tokens
     const baseGrad = ctx.createLinearGradient(0, -2.5, 0, 14.0);
-    baseGrad.addColorStop(0.0, palette.legTopShadow);
-    baseGrad.addColorStop(0.30, palette.legMid);
-    baseGrad.addColorStop(0.76, palette.legToeHighlight);
-    baseGrad.addColorStop(1.0, palette.legSoleDark);
+    if (isBack) {
+      baseGrad.addColorStop(0.0, palette.legBackTopShadow || palette.legTopShadow);
+      baseGrad.addColorStop(0.32, palette.legBackMid || palette.legMid);
+      baseGrad.addColorStop(0.76, palette.legBackHighlight || palette.legMid);
+      baseGrad.addColorStop(1.0, palette.legBackSoleDark || palette.legSoleDark);
+    } else {
+      baseGrad.addColorStop(0.0, palette.legTopShadow);
+      baseGrad.addColorStop(0.30, palette.legMid);
+      baseGrad.addColorStop(0.76, palette.legToeHighlight);
+      baseGrad.addColorStop(1.0, palette.legSoleDark);
+    }
     ctx.fillStyle = baseGrad;
-    ctx.fillRect(-10, -4, 20, 20);
+    ctx.fillRect(-16, -4, 34, 22);
 
-    // Subtle vertical shin-to-lobe sheen along center-front leg
-    const gleamX = side === 'left' ? 0.6 : 0.4;
-    const shinGrad = ctx.createRadialGradient(gleamX, 7.2, 0.8, gleamX, 7.2, 7.2);
-    shinGrad.addColorStop(0.0, 'rgba(126, 168, 253, 0.62)');
-    shinGrad.addColorStop(0.55, 'rgba(107, 150, 251, 0.25)');
+    // Subtle vertical shin-to-knee sheen along center-front leg (dimmed smoothly on trailing leg)
+    const gleamX = (side === 'left' ? 0.6 : 0.4) + kneeBend * 3.0;
+    const shinAlpha = isBack ? Math.max(0.18, 0.56 - depthShade * 0.72) : 0.64;
+    const shinGrad = ctx.createRadialGradient(gleamX, 6.8, 0.8, gleamX, 6.8, 7.2);
+    shinGrad.addColorStop(0.0, `rgba(126, 168, 253, ${shinAlpha.toFixed(2)})`);
+    shinGrad.addColorStop(0.55, `rgba(107, 150, 251, ${(shinAlpha * 0.40).toFixed(2)})`);
     shinGrad.addColorStop(1.0, 'rgba(76, 119, 240, 0)');
     ctx.fillStyle = shinGrad;
-    ctx.fillRect(-9, 1, 18, 12.5);
+    ctx.fillRect(-14, 0, 30, 14);
+
+    if (depthShade > 0.02) {
+      ctx.fillStyle = `rgba(9, 15, 48, ${(Math.min(0.45, depthShade * 0.52)).toFixed(2)})`;
+      ctx.fillRect(-16, -4, 34, 22);
+    }
 
     // Crisp cast shadow right beneath curved hip fold
     const hipShade = ctx.createLinearGradient(0, -2.5, 0, 4.2);
@@ -157,7 +231,7 @@
     hipShade.addColorStop(0.55, 'rgba(18, 30, 90, 0.28)');
     hipShade.addColorStop(1.0, 'rgba(18, 30, 90, 0)');
     ctx.fillStyle = hipShade;
-    ctx.fillRect(-9, -3, 18, 7.5);
+    ctx.fillRect(-14, -3, 30, 7.5);
 
     ctx.restore();
     ctx.restore();
@@ -226,11 +300,16 @@
     const right = t.x + t.w;
     const bottom = t.y + t.h;
 
-    // 1) Render contoured lob-like legs completely first so belly overhang & creases layer cleanly in front
-    drawLeg(ctx, palette, pose.leftLeg, 'left', 'outline');
-    drawLeg(ctx, palette, pose.rightLeg, 'right', 'outline');
-    drawLeg(ctx, palette, pose.leftLeg, 'left', 'fill');
-    drawLeg(ctx, palette, pose.rightLeg, 'right', 'fill');
+    // 1) Depth-sort legs so the foreground leg's dark ink outline crisply slices across the rear leg on cross-steps
+    const legs = [
+      { leg: pose.leftLeg, side: 'left', order: pose.leftLeg.zOrder === 'front' ? 1 : 0 },
+      { leg: pose.rightLeg, side: 'right', order: pose.rightLeg.zOrder === 'front' ? 1 : 0 }
+    ].sort((a, b) => a.order - b.order);
+
+    for (let i = 0; i < legs.length; i++) {
+      drawLeg(ctx, palette, legs[i].leg, legs[i].side, 'outline');
+      drawLeg(ctx, palette, legs[i].leg, legs[i].side, 'fill');
+    }
 
     // 2) Torso outline (forms the single clean continuous belly/hip crease above both legs)
     ctx.save();
@@ -371,6 +450,9 @@
     ctx.save();
     ctx.translate(pivotX + h.shiftX, pivotY + h.shiftY);
     ctx.rotate(h.tiltRad);
+    if ((h.scaleX && h.scaleX !== 1) || (h.scaleY && h.scaleY !== 1)) {
+      ctx.scale(h.scaleX || 1, h.scaleY || 1);
+    }
     ctx.translate(-pivotX, -pivotY);
 
     // 1) Cloud interior multi-lobe 3D volumes, recessed valleys & internal creases clipped cleanly
@@ -378,7 +460,8 @@
     traceCloudPath(ctx, h.start, h.curves);
     ctx.clip();
 
-    const cloudGrad = ctx.createRadialGradient(48, 30, 8, 52, 52, 60);
+    const sk = v.skew || 0;
+    const cloudGrad = ctx.createRadialGradient(48 + 7 * sk, 30, 8, 52 + 4 * sk, 52, 60);
     cloudGrad.addColorStop(0.0, palette.cloudTopLight);
     cloudGrad.addColorStop(0.48, palette.cloudMid);
     cloudGrad.addColorStop(0.82, palette.cloudLowerMid);
@@ -404,11 +487,11 @@
       ctx.stroke();
     }
 
-    // Gentle recessed visor pocket shadow & chin underside curvature shade
+    // Gentle recessed visor pocket shadow & chin underside curvature shade (deeper on right rim when turned left)
     ctx.save();
-    traceRoundedRect(ctx, v.x - 1.2, v.y - 1.2, v.w + 2.4, v.h + 2.4, v.r + 1.2);
-    ctx.strokeStyle = 'rgba(13, 23, 77, 0.28)';
-    ctx.lineWidth = 2.6;
+    traceVisorPath(ctx, { x: v.x - 1.2, y: v.y - 1.2, w: v.w + 2.4, h: v.h + 2.4, r: v.r + 1.2, skew: v.skew });
+    ctx.strokeStyle = `rgba(10, 18, 66, ${(0.28 + 0.12 * sk).toFixed(2)})`;
+    ctx.lineWidth = 2.6 + 0.6 * sk;
     ctx.stroke();
     ctx.restore();
 
@@ -437,14 +520,14 @@
 
     // 3) Soft lower-chin bezel catchlight & rounded dark navy visor display screen
     ctx.save();
-    traceRoundedRect(ctx, v.x + 1.5, v.y + 1.8, v.w - 3, v.h, v.r);
+    traceVisorPath(ctx, { x: v.x + 1.5, y: v.y + 1.8, w: v.w - 3, h: v.h, r: v.r, skew: v.skew });
     ctx.strokeStyle = 'rgba(116, 162, 255, 0.48)';
     ctx.lineWidth = 2.2;
     ctx.stroke();
     ctx.restore();
 
     ctx.save();
-    traceRoundedRect(ctx, v.x, v.y, v.w, v.h, v.r);
+    traceVisorPath(ctx, v);
     const vGrad = ctx.createLinearGradient(0, v.y, 0, v.y + v.h);
     vGrad.addColorStop(0.0, palette.visorTop);
     vGrad.addColorStop(0.45, palette.visorMid);
@@ -459,7 +542,7 @@
 
     // 4) Smooth glowing phosphor eyes clipped gently inside visor
     ctx.save();
-    traceRoundedRect(ctx, v.x + 2, v.y + 2, v.w - 4, v.h - 4, Math.max(4, v.r - 2));
+    traceVisorPath(ctx, { x: v.x + 2, y: v.y + 2, w: v.w - 4, h: v.h - 4, r: Math.max(4, v.r - 2), skew: v.skew });
     ctx.clip();
     drawEyes(ctx, palette, pose.eyeMode, v);
     ctx.restore();
@@ -492,12 +575,13 @@
     };
 
     if (mode === 'blink') {
+      const sx = Math.min(1, visor.w / 59.0);
       strokeGlowPath(() => {
         ctx.beginPath();
-        ctx.moveTo(41.5 + ox, 51.5 + oy);
-        ctx.quadraticCurveTo(47.0 + ox, 56.2 + oy, 52.5 + ox, 51.5 + oy);
-        ctx.moveTo(64.5 + ox, 51.5 + oy);
-        ctx.quadraticCurveTo(70.0 + ox, 56.2 + oy, 75.5 + ox, 51.5 + oy);
+        ctx.moveTo(visor.cx + (-18.0 * sx), visor.cy - 2.1);
+        ctx.quadraticCurveTo(visor.cx + (-12.5 * sx), visor.cy + 2.6, visor.cx + (-7.0 * sx), visor.cy - 2.1);
+        ctx.moveTo(visor.cx + (5.0 * sx), visor.cy - 2.1);
+        ctx.quadraticCurveTo(visor.cx + (10.5 * sx), visor.cy + 2.6, visor.cx + (16.0 * sx), visor.cy - 2.1);
       }, 3.1);
       return;
     }
@@ -548,6 +632,35 @@
       return;
     }
 
+    if (mode === 'duckLook') {
+      // Phase 1 typing anticipation (00:02.167-00:02.417): compressed ">" and flat "_" peering down
+      const vScale = Math.max(0.45, Math.min(1.0, visor.h / 40.6));
+      strokeGlowPath(() => {
+        ctx.beginPath();
+        ctx.moveTo(visor.cx - 17.8, visor.cy - 5.6 * vScale);
+        ctx.lineTo(visor.cx - 10.6, visor.cy + 0.4 * vScale);
+        ctx.lineTo(visor.cx - 17.8, visor.cy + 6.4 * vScale);
+        ctx.moveTo(visor.cx + 5.2, visor.cy + 4.4 * vScale);
+        ctx.lineTo(visor.cx + 17.0, visor.cy + 4.4 * vScale);
+      }, 2.9);
+      return;
+    }
+
+    if (mode === 'typingLeft') {
+      // Phase 2 typing pose (typing_aimation_fix.mp4 00:05.625): subtly foreshortened "<" on curved left glass + soft lid
+      const sk = visor.skew || 1;
+      const sx = 1 - 0.12 * sk;
+      strokeGlowPath(() => {
+        ctx.beginPath();
+        ctx.moveTo(visor.cx - 11.4 * sx, visor.cy - 3.0);
+        ctx.lineTo(visor.cx - 16.6 * sx, visor.cy + 3.0);
+        ctx.lineTo(visor.cx - 11.4 * sx, visor.cy + 9.0);
+        ctx.moveTo(visor.cx + 3.2, visor.cy + 7.2);
+        ctx.quadraticCurveTo(visor.cx + 8.5, visor.cy + 8.6, visor.cx + 13.8, visor.cy + 7.0);
+      }, 3.1);
+      return;
+    }
+
     if (mode === 'lookDown') {
       strokeGlowPath(() => {
         ctx.beginPath();
@@ -568,8 +681,8 @@
       ctx.lineTo(49.0 + ox, 52.5 + oy);
       ctx.lineTo(41.2 + ox, 58.8 + oy);
       if (mode === 'active') {
-        ctx.moveTo(65.0 + ox, 58.2 + oy);
-        ctx.lineTo(76.5 + ox, 58.2 + oy);
+        ctx.moveTo(64.6 + ox, 57.2 + oy);
+        ctx.lineTo(76.6 + ox, 57.2 + oy);
       } else {
         // Gentle upward wink bar flick on right end matching reference pet
         ctx.moveTo(65.6 + ox, 57.6 + oy);
@@ -673,8 +786,48 @@
         deps.sprites ||
         globalThis.PetSprites ||
         (typeof require === 'function' ? require('./sprites') : null);
+      this.atlas =
+        deps.atlas ||
+        globalThis.PetSpriteAtlas ||
+        (typeof require === 'function' ? require('./spriteAtlas') : null);
+      this.sheet = null;
+      this.sheetReady = false;
+      this.typingSheet = null;
+      this.typingSheetReady = false;
       this.dpr = 1;
       this.rafId = null;
+
+      if (this.atlas && typeof Image === 'function' && deps.disableSheet !== true) {
+        const img = new Image();
+        img.decoding = 'async';
+        img.onload = () => {
+          this.sheetReady = true;
+        };
+        img.onerror = () => {
+          this.sheetReady = false;
+        };
+        img.src = deps.sheetUrl || this.atlas.SHEET_URL;
+        this.sheet = img;
+        if (img.complete && img.naturalWidth > 0) {
+          this.sheetReady = true;
+        }
+
+        if (this.atlas.TYPING_SHEET_URL) {
+          const typingImg = new Image();
+          typingImg.decoding = 'async';
+          typingImg.onload = () => {
+            this.typingSheetReady = true;
+          };
+          typingImg.onerror = () => {
+            this.typingSheetReady = false;
+          };
+          typingImg.src = deps.typingSheetUrl || this.atlas.TYPING_SHEET_URL;
+          this.typingSheet = typingImg;
+          if (typingImg.complete && typingImg.naturalWidth > 0) {
+            this.typingSheetReady = true;
+          }
+        }
+      }
 
       this.logicalW = this.sprites.STAGE_W;
       this.logicalH = this.sprites.STAGE_H;
@@ -719,18 +872,62 @@
     renderFrame(now = Date.now()) {
       this._resize();
       const snap = this.stateMachine.step(now);
+      const ctx = this.ctx;
+      const palette = this.palette;
+      const sprite = this.atlas ? this.atlas.resolveSpriteFrame(snap, now) : null;
+      const isTypingSheet = sprite && sprite.sheet === 'typing';
+      const activeImg = isTypingSheet ? this.typingSheet : this.sheet;
+      const activeReady = isTypingSheet ? this.typingSheetReady : this.sheetReady;
+
+      if (sprite && activeReady && activeImg && typeof ctx.drawImage === 'function') {
+        ctx.save();
+        ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        ctx.imageSmoothingEnabled = true;
+        if ('imageSmoothingQuality' in ctx) {
+          ctx.imageSmoothingQuality = 'high';
+        }
+        ctx.clearRect(0, 0, this.logicalW, this.logicalH);
+
+        // Use calibrated per-sheet dimensions so Row 1 idle (192x208) and typing strip (116x130) align seamlessly
+        const drawW = typeof sprite.drawW === 'number' ? sprite.drawW : 94;
+        const drawH = typeof sprite.drawH === 'number' ? sprite.drawH : (drawW * sprite.sh) / sprite.sw;
+        const drawX = typeof sprite.drawX === 'number' ? sprite.drawX : (this.logicalW - drawW) / 2;
+        const drawY = typeof sprite.drawY === 'number' ? sprite.drawY : 14;
+
+        // Compact grounded oval shadow aligned to vector shadow baseline (15 + 138 * 0.78 = 122.64)
+        const shScale = sprite.shadowScale || 1.0;
+        const shCx = isTypingSheet ? 54.0 : 56.0;
+        ctx.fillStyle = palette.shadowFill;
+        ctx.beginPath();
+        ctx.ellipse(shCx, 122.6, 12.2 * shScale, 3.2 * shScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.drawImage(
+          activeImg,
+          sprite.sx,
+          sprite.sy,
+          sprite.sw,
+          sprite.sh,
+          drawX,
+          drawY,
+          drawW,
+          drawH
+        );
+        ctx.restore();
+        return snap;
+      }
+
       const pose = this.sprites.solvePose({
         state: snap.state,
         frame: snap.frame,
         stateElapsedMs: snap.stateElapsedMs,
         hoverElapsedMs: snap.hoverElapsedMs,
+        walkPhase: snap.walkPhase,
+        strideAmp: snap.strideAmp,
         isBlinking: snap.isBlinking,
         headOffsetY: snap.headOffsetY,
         facing: snap.facing
       });
-
-      const ctx = this.ctx;
-      const palette = this.palette;
 
       ctx.save();
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
@@ -751,9 +948,16 @@
       ctx.ellipse(sh.cx, sh.cy, sh.rx, sh.ry, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // 2) Pet body shifted cleanly by vertical bobbing, crouch/jump arc, squash-stretch, and tilt
+      // 2) Pet body shifted cleanly by vertical bobbing, crouch/jump arc, facing mirror, squash-stretch, and tilt
+      const flipX = pose.flipX === -1 ? -1 : 1;
       ctx.save();
-      ctx.translate(pose.bodyShiftX, pose.bodyShiftY);
+      ctx.translate(pose.bodyShiftX * flipX, pose.bodyShiftY);
+      if (flipX === -1) {
+        const flipCx = 52.5;
+        ctx.translate(flipCx, 0);
+        ctx.scale(-1, 1);
+        ctx.translate(-flipCx, 0);
+      }
       if (pose.bodyTiltRad || pose.bodyScaleX !== 1 || pose.bodyScaleY !== 1) {
         const pivotX = 53.5;
         const pivotY = 118.0;

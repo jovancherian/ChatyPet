@@ -15,7 +15,8 @@
     'walking',
     'typing',
     'working',
-    'celebrate'
+    'celebrate',
+    'failed'
   ]);
 
   class PetStateMachine {
@@ -32,6 +33,9 @@
       this.pokeTimestamps = [];
       this.frameTick = 0;
       this.lastTickAt = this.stateEnteredAt;
+      this.lastStepAt = this.stateEnteredAt;
+      this.walkPhase = 0;
+      this.lastDragMoveAt = 0;
       this.blinkUntil = 0;
       this.nextBlinkAt = this.stateEnteredAt + 2800;
     }
@@ -74,6 +78,7 @@
     }
 
     onDragStart() {
+      this.lastDragMoveAt = 0;
       this._setState('dragging');
     }
 
@@ -81,6 +86,9 @@
       if (this.state !== 'dragging') return;
       if (Math.abs(dx) > 1) {
         this.facing = dx >= 0 ? 1 : -1;
+      }
+      if (Math.abs(dx) > 0.5) {
+        this.lastDragMoveAt = this.nowFn();
       }
     }
 
@@ -124,12 +132,20 @@
       }
     }
 
-    onMessageReceived(celebrateDurationMs = 2200) {
+    onMessageReceived(celebrateDurationMs = 1400) {
       this.isFriendTyping = false;
       this._setState('celebrate', celebrateDurationMs);
     }
 
+    onFailed(failedDurationMs = 1220) {
+      if (this.state === 'dragging') return;
+      this._setState('failed', failedDurationMs);
+    }
+
     step(now = this.nowFn()) {
+      const dtMs = Math.max(0, Math.min(80, now - this.lastStepAt));
+      this.lastStepAt = now;
+
       // Advance animation frame roughly every 140ms (~7fps pixel anim cadence)
       if (now - this.lastTickAt >= 140) {
         const steps = Math.max(1, Math.floor((now - this.lastTickAt) / 140));
@@ -141,7 +157,7 @@
       if (this.stateUntil > 0 && now >= this.stateUntil) {
         if (this.state === 'dizzy') {
           this._setState('walking', 1250);
-        } else if (this.state === 'walking' || this.state === 'poke' || this.state === 'working' || this.state === 'celebrate') {
+        } else if (this.state === 'walking' || this.state === 'poke' || this.state === 'working' || this.state === 'celebrate' || this.state === 'failed') {
           if (this.isFriendTyping) {
             this._setState('working');
           } else if (this.isComposing) {
@@ -164,16 +180,29 @@
         isBlinking = true;
       }
 
-      // Smooth vertical bobbing float (suppressed during active hover jump burst)
+      // Smooth vertical bobbing float (suppressed during active hover jump burst and 3D walk gait)
       const elapsed = Math.max(0, now - this.stateEnteredAt);
       const hoverElapsedMs = Math.max(0, now - this.hoverAnimStartAt);
       let floatOffsetY = 0;
+      let strideAmp = 0;
       if (this.state === 'idle' || (this.state === 'hover' && hoverElapsedMs >= 620)) {
         floatOffsetY = Math.sin(now / 380) * 1.1;
       } else if (this.state === 'celebrate') {
         floatOffsetY = -Math.abs(Math.sin(elapsed / 160)) * 2.2;
       } else if (this.state === 'walking') {
-        floatOffsetY = (this.frameTick % 2) === 0 ? 0 : -1;
+        strideAmp = 1.0;
+        this.walkPhase = (elapsed / 680) * Math.PI * 2;
+      } else if (this.state === 'dragging') {
+        if (this.lastDragMoveAt > 0) {
+          const idleSinceMove = Math.max(0, now - this.lastDragMoveAt);
+          strideAmp =
+            idleSinceMove < 110
+              ? 1.0
+              : Math.max(0, 1 - (idleSinceMove - 110) / 180);
+          if (strideAmp > 0.01) {
+            this.walkPhase += (dtMs / 680) * Math.PI * 2 * Math.max(0.25, strideAmp);
+          }
+        }
       }
 
       return {
@@ -181,6 +210,8 @@
         frame: this.frameTick,
         stateElapsedMs: elapsed,
         hoverElapsedMs,
+        walkPhase: this.walkPhase,
+        strideAmp,
         isBlinking,
         headOffsetY: floatOffsetY,
         shadowScale: 1 - (floatOffsetY * -0.06),

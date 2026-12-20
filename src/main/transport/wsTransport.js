@@ -20,6 +20,7 @@ class WsTransport extends EventEmitter {
 
     this.serverUrl = '';
     this.authToken = '';
+    this.tokenDecryptFailed = false;
     this.deviceId = options.deviceId || 'default';
     this.myName = options.myDisplayName || '';
     this.configuredPeerName = options.peerDisplayName || '';
@@ -53,6 +54,9 @@ class WsTransport extends EventEmitter {
     }
     if (options.authToken !== undefined) {
       this.authToken = typeof options.authToken === 'string' ? options.authToken.trim() : '';
+    }
+    if (options.tokenDecryptFailed !== undefined) {
+      this.tokenDecryptFailed = Boolean(options.tokenDecryptFailed);
     }
     if (options.deviceId !== undefined && options.deviceId) {
       this.deviceId = String(options.deviceId);
@@ -136,7 +140,14 @@ class WsTransport extends EventEmitter {
     if (!this.isConfigured()) {
       this._shouldReconnect = false;
       this._peerOnline = false;
-      this._emitStatus('unconfigured', 'Server URL and auth token are not configured.');
+      if (this.tokenDecryptFailed) {
+        this._emitStatus(
+          'auth_error',
+          'Saved token could not be decrypted (for example, an un-flushed profile before graceful quit). Re-enter your token in Server Settings.'
+        );
+      } else {
+        this._emitStatus('unconfigured', 'Server URL and auth token are not configured.');
+      }
       return;
     }
 
@@ -600,10 +611,10 @@ class WsTransport extends EventEmitter {
     }
 
     if (!this.isConnected()) {
-      const error = !this.isConfigured()
-        ? 'Server settings are not configured. Open Server Settings to connect.'
-        : this._state === 'auth_error'
-          ? (this._lastError || 'Authentication failed. Check token in Server Settings.')
+      const error = this._state === 'auth_error'
+        ? (this._lastError || 'Authentication failed. Check token in Server Settings.')
+        : !this.isConfigured()
+          ? 'Server settings are not configured. Open Server Settings to connect.'
           : 'Not connected to server. Please retry once connected.';
       return Promise.resolve({
         ok: false,

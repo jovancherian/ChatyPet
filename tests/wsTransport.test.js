@@ -180,6 +180,21 @@ test('WsTransport reconnects with backoff after server drop, replays missed mess
     const authErr = await waitForStatus(tA, (s) => s.state === 'auth_error');
     assert.equal(authErr.connected, false);
     assert.equal(tA._reconnectTimer, null);
+
+    // Token decryption failure emits auth_error rather than unconfigured
+    const decryptFailTransport = new WsTransport({
+      serverUrl: info.wsUrl,
+      authToken: '',
+      tokenDecryptFailed: true
+    });
+    decryptFailTransport.connect();
+    const decErrStatus = decryptFailTransport.getStatus();
+    assert.equal(decErrStatus.state, 'auth_error');
+    assert.match(decErrStatus.error, /could not be decrypted/i);
+    const sendBlocked = await decryptFailTransport.sendMessage('test');
+    assert.equal(sendBlocked.ok, false);
+    assert.equal(sendBlocked.retryable, false);
+    assert.match(sendBlocked.error, /could not be decrypted/i);
   } finally {
     tA.disconnect();
     tB.disconnect();

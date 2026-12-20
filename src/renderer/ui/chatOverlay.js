@@ -57,6 +57,8 @@
   let isQuickOpen = false;
   let isSendPending = false;
   let friendIsTyping = false;
+  let initialStatusResolved = false;
+  let hasPlayedStartupDisconnectAnim = false;
   let activeCard = null; // { kind: 'working'|'sent'|'incoming'|'typing'|'error'|'status', ... }
   let incomingQueue = [];
   const seenIncomingKeys = new Set();
@@ -315,7 +317,7 @@
     };
     ackMessageIfWs(msg);
     if (playCelebrate) {
-      stateMachine.onMessageReceived(2200);
+      stateMachine.onMessageReceived(1400);
     }
     renderCard();
   }
@@ -358,8 +360,8 @@
     isSendPending = false;
     stateMachine.setFriendTyping(friendIsTyping);
     if (outcome === 'failed') {
-      // Trigger existing startled spark expression for failed transmission
-      stateMachine.onPoke();
+      // Play official Row 6 'failed' animation when sending fails or server is down
+      stateMachine.onFailed(1220);
     }
   }
 
@@ -783,6 +785,19 @@
       ...nextStatus
     };
     updateComposePlaceholder();
+
+    if (!initialStatusResolved && nextStatus.mode === 'ws' && nextStatus.state !== 'connecting') {
+      initialStatusResolved = true;
+      if (
+        !hasPlayedStartupDisconnectAnim &&
+        (nextStatus.state === 'disconnected' ||
+          nextStatus.state === 'unconfigured' ||
+          nextStatus.state === 'auth_error')
+      ) {
+        hasPlayedStartupDisconnectAnim = true;
+        stateMachine.onFailed(1220);
+      }
+    }
 
     if (nextStatus.state === 'unconfigured' || nextStatus.state === 'auth_error') {
       if (!hasProtectedCard() && (!activeCard || activeCard.kind !== 'working')) {

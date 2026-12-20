@@ -64,6 +64,12 @@
     legToeGlint: '#7ea8fd',
     legSoleDark: '#1b2f88',
 
+    // Darker trailing-leg occlusion shades for 3D cross-step depth separation
+    legBackTopShadow: '#16276f',
+    legBackMid: '#3052c4',
+    legBackHighlight: '#4b73e4',
+    legBackSoleDark: '#101d5c',
+
     // Compact oval drop shadow beneath feet (visible on both light and dark wallpapers)
     shadowFill: 'rgba(26, 28, 36, 0.72)',
     shadowCore: 'rgba(10, 10, 14, 0.85)',
