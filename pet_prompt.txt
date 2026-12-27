@@ -1,0 +1,130 @@
+1) So I have an idea, and I want you to build it. So you know OpenAI made a feature a few months back called pets, it is not a new feature but a was one. Basically pets also called codex pets are a
+way to make agents fun to use, it has a cute animated mascot which is linked to codex with which you can build or code while you are working on another project. But what I liked was the ability
+of the mascot a non distracting way to communicate. So why don't we build a communication method just for me and my friend. This is how it would work you should make me an .exe program which 
+when I launch will have that animated mascot and it would be just the copy of the codex mascot but except this time it would not send messages to codex but to my friend I want it work through the
+Microsoft teams as the actually engine. you need to make a way in which we can highjack the API and sent messages through that medium. basically if I send a message on to the mascot the mascot
+should send the same through Microsoft team to my friends mascot which will display as a reply would in the real mascot in which in the real mascot the reply is drafted by Codex but here it is by 
+me or by my friend. so we cant build a complex project in one go so let use break it up first I want you to tell me if you understood all what I want to build if you have any doubt do not guess
+what I want ask it straight forward then I will give you, your first task and also explain how this program would work to me like how will we integrate this into teams and all that. so any 
+questions if yes ask me if not explain how it would works and I will give you your first ask in the next prompt. 
+
+
+2) first let us clear up the technical side of thing because I am a dev and not a designer. I get the constrains, because I have not done my research we use a personal free account so I think we
+will switch to a different approach form team. we have a server so if you that is a good idea I am not sure what do you think we should use as a free messaging engine.  
+
+3) 1) Go with self-hosted WebSocket + SQLite for the engine tell me how to setup the server for this purpose and managing it.
+2) we are running ubuntu server with tailscale as the server is managed my friend.
+3) now the important part and you task for now is the animations. so this is what I want you to do. Read the entire "\ChatyPet\Animations"  also it is just the Animations folder. and 
+understand exactly how the pixel art and animations work and reconstruct exactly how it and make an .exe file in the main file path which is the code base which I can launch and get the full
+animation including the messaging except we will build the engine later for now send the messages to no where just make the UI/UX for that part and give the full animation in the .exe file 
+named "chat.exe" and then we can later build on this exe to make the full thing. 
+
+Feedback
+
+So I have got the results of what we made the codex mascot. As we know we can single shot a mascot which OpenAI could have took weeks building and rendering so let now improve our current UI
+so that it is close to perfect then we can work on the back-end of things. The model comparing the real mascot and the one you made is in a folder called Feedback in which there is a video
+comparing the both called Feedback.mp4 the location is "ChatyPet\Feedback\Feedback.mp4" now I will describe in text what you need to improve and the proof is there in the video so study
+the video and let plan the improvements. so here is the thing we need to improve:-
+1) the clarity of the our mascot sucks. It is a very poor quality rendering. we cannot see the detailed curves of the hands and the legs and thus you could not animate those parts very well
+so your first task should be to improve the quality of the mascot to match the real one head to toe. it should be the exact copy of the real one.
+2) there is tiny spaces between the pixel in the one you made, big enough it can be seen. so we need to avoid that while improving the quality.
+3) this again is about the render of the legs and the arm the detail can't be seen so it needs to be fixed. Again the quality is so bad that you have to improve that first.
+4) after you are done improving the quality I will give further instructions on what to do soo.
+so now you task is to improve the quality so it matches the real one, then try to match the exact everything of the real one like the UI stuff later we will focus on the animations first lets
+improve the quality and then copy and past the real ones everything like the curves of the arm and legs and the body. The details of the real one but to get the details we first need to
+improve the quality first. also remove the small spaces between the pixel which will be a part of improving the quality. this is the first 5 seconds of the video later we will improve the rest.
+
+2) so there are off course many bugs still so lets fix it one by one.
+first the mascot has movement problem. What I mean is that it can not be move around free it has like briers around the computer screen which it can not cross which is terrible because most of 
+the time you want the mascot at one corner without distracting you. and the whole movement around is buggy and slow rather than smooth and easy like the real one so fix that first then will work
+on other problems do you want a video tape, if possible try to understand my problem without one. Fix the movement around the screen.
+
+1) hovering hi vs jump -----
+2) texture difference ---
+3) walking eye animation and the walking itself animation.-----
+typing animation
+computer use
+
+1) Now we have some more UI bug to fix first is the animation of the mascot when we hover our pointer over it. On the Origianl OpenAI mascot the mascot jumps to kidda show hi while our mascot
+raises it hand also to show kidda like hi. But as we are trying to create an exact copy of the mascot we need to be perfect the difference is really visible. To fully the difference and
+to model our mascot exactly to the real one I have given representation in the feedback folder and the path to the video you can use as the exact guide is in "\ChatyPet\Feedback\1)hover_animations.mp4".
+check that out and model our mascot animation exactly the same.
+
+2) OK so the next UI change I want is the arm and the leg render differences, if you look close the legs of the original mascot has more details and more over it is different. it has a lob
+like end and is separated from the body and the legs has visual separation form the body with the curves and also a lob like ending, because describing in words is not good enough to understand
+it I have given image references in the Feedback folder the path is "ChatyPet\Feedback\arm_leg_render_difference.png". study the image to exactly map out the difference and the plan
+and build the mascot differences.
+
+3) Ok so the next UI change is overall outlining and texture difference. In the real mascot you could see that the body has a 3 D effect line is darker in some areas while a bit lighter in 
+some, what I am trying to get here is that the real mascot has real depth and feel while our feel a bit blunt and plain so make the texture better first. Then if look at the real mascot it has 
+outline across it surface separating the different part and that gives it a really Good look so I want you to replicate that and make it look more like the real, see what we are trying to do
+here is to make it look as close as possible to the real mascot. so I have given the image comparing the two mascot in the Feedback folder, the path is 
+"ChatyPet\Feedback\2)outline_and_texture_difference.png" study the image and exactly find the exact difference and get as close as possible to the real one. so the texture and depth 
+difference and the outline difference.
+
+the rounded tummy
+the arm animation while moving is attached in the real while it is not
+and in leg part the outline runs all long in the bottom separation between the legs and the tummy while it is partial in the real one
+again the arm render is not right our ones arm looks like a water droplet while in the real one it looks real.
+
+Ok, so now that we have the backend figured out let us focus on perfecting the UI. So first thing I noticed and want you to change is the walking animation and the eye animation while walking.
+In the real mascot, the mascot actually walks mean it move its leg in a 3-D world and has the animation of a real person walking while in our mascot it just moves the hands and legs up and down
+which is the worst does not even look real. It needs to look exactly like the real one and it now is not even close to the real one. Proof and guide video is again there in the Feedback folder
+at "\ChatyPet\Feedback\3)walking_animatios_and_eye_ani.mp4" and match the exact walking animation without fail or a single change, check each pixel and re-create 
+the exact animations to our mascot.
+
+
+Ok, so the next change I want you to make is again some more UI refinements. So the first thing is the animation of our mascot when we type something to it. In the real mascot it bends like a 
+real person would to the text box while in our mascot it does almost nothing I want you to re-create the exact animation of the real mascot for our mascot. The real mascot does not bend too 
+much down but left side way and a bit down. Because there is a limit to what I can describe in text as always I have given references in the Feedback folder this time two, one image and one 
+video, at "\ChatyPet\Feedback\4)typing_animation_video.mp4" and "\ChatyPet\Feedback\4) typing_animation_picture.png" refer
+these in detail and study the real mascot movement in detail pixel to pixel and re-create it exactly for our mascot. Make no mistakes. 
+
+ok so I looked at the result and I am not satisfied our animation is too slow and the mascot kind of stops too long at the head down posture while in the real mascot is quick you and another
+big problem is the angle of the head turn, our mascot does not turn enough to the left check like the real one so it needs a bit to the left and when say bit I mean a bit not too much. and also 
+make sure the 3-D physics still hold when it turns. As always I have given a reference video in the Feedback folder at guide video at 
+"\ChatyPet\Feedback\typing_aimation_fix.mp4".
+
+||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
+
+To Human reading this: till here I was trying to render this with a reference video of the original but then I found the sprite sheet released by OpenAI so then this is the prompt you actually
+need to use as I have given all the sprite sheet in the root of this project.
+
+Ok so I have gathered all the material I could find in my local Desktop application source code and all I could find on GitHub and I have dropped them in the project and the location are the 
+following:-
+1)"\ChatyPet\codex-spritesheet-v4.webp" this is the webp file containing the entire original rendering of the mascot. 
+The official format uses 192 × 208 pixel frames so we have to re-render our mascot which is much more clear, soo it is a down grade but we are trying to achieve highest accuracy.
+2) read the entire render folder which has a ton of .py files, I am not sure if they will be useful to you but check it out. the path is "\ChatyPet\renders"
+3) "\ChatyPet\important_github_renders" this basically has some materials I found from GitHub that I think might be useful check it out too.
+
+ok so this is all I found, I could not find the exact .blend file or anything but we got the webp file which is soo useful I wish I have found it before. So read everything arrange and plan
+on the big re-design. read all the files understand how you will re-design you have to get this right I found you soo much material. make it look exactly like the real one. And I am not
+sure if these .py and .rs files are the renders of the animations and I could not get anything else soo if we have no animation file we will have to use the animation we rendered but use all
+the renders given in the .webp file exactly as it is. The webp file as you will understand when you read it, it contain frame by frame movement and to reduce your load I will tell you something
+each line of the mascot is a frame of the animation so even if we don't have the render, we have the frames soo we can basically re-create it. Each line are the following.
+line 1) still animation this is the animation that play when we don't interact at all with it, no hovering nothing.
+line 2) this is the walking right animation. everything is kind of there frame by frame, we just have to join it.
+line 3) walking left animation
+line 4) I can't confirm what this animation is for but in this the mascot raises it's left hand like saying "hi".
+line 5) This is the hover animation. basically what I mean by the hover animation is the animation that plays when we hover our mouse pointer over it.
+line 6) we have not yet implemented this animation but, we can use this as a server down animation, we can play it when the server is not connect play it only once during start-up of the .exe
+if the server is actually not connect, then paly only if the user sends a message when the server is down.
+line 7) This is the animation that should be played when the message is being sent. This is the computer use animation, so we use it as a message being sent animation.
+line 8) this is another variant of the hover animation but I don't know when to use it, if you do know when to use it then please add it if no then don't add it.
+ ok so now re-design our mascot according to this materials found. Make no mistake.
+
+ok so I know I told you to keep the original typing animation but there is a huge difference between the real mascot and the one we made. So I went and gathered more materials I could find, but
+I did not find any so I made Codex render a animation frames png and a webp I have put all of them in code base and here are the paths
+1) "\ChatyPet\typing-bend.webp": this is the most important one this is the .webp file you could use it as the exact render, so go through this and use it.
+2) "\ChatyPet\typing_animation_frames.png" : this is a visual representation of each of the frames of the real animation. And I think this will be very useful
+3) "\ChatyPet\typing-sprite-sheet.png": this is the sprite sheet and check it out.
+hope this is all you need. Re-render the typing animation and this is hopefully it.
+
+
+
+
+
+
+
+
+
